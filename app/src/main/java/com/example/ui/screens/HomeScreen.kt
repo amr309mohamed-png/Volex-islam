@@ -75,8 +75,10 @@ import com.example.data.PrayerTimesCalculator
 import com.example.data.VolexStrings
 import com.example.data.formatLocalizedDigits
 import com.example.ui.VolexUiState
+import com.example.ui.components.OasisOrnamentalDivider
 import com.example.ui.components.SectionEyebrow
 import com.example.ui.components.islamicGeometricPattern
+import com.example.ui.components.oasisBotanicalFrame
 import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.Brand950
 import com.example.ui.theme.Gold300
@@ -107,234 +109,252 @@ fun HomeScreen(
         contentPadding = PaddingValues(bottom = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // Deep Emerald Hero Banner with Ambient Glow & Islamic Geometric Lattice
+        // Lush Islamic Green Oasis Hero Sanctuary (Pure Gradient + Geometric Lattice)
         item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(volexColors.heroDeep, volexColors.heroMid),
-                        ),
-                    )
-                    .islamicGeometricPattern(volexColors.patternOnDark)
-                    .drawBehind {
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    volexColors.heroGlowEmerald.copy(alpha = 0.45f),
-                                    Color.Transparent,
-                                ),
-                                center = Offset(size.width * 0.55f, -size.height * 0.1f),
-                                radius = size.width * 0.72f,
-                            ),
-                            radius = size.width * 0.72f,
-                            center = Offset(size.width * 0.55f, -size.height * 0.1f),
-                        )
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    volexColors.heroGlowGold.copy(alpha = 0.22f),
-                                    Color.Transparent,
-                                ),
-                                center = Offset(size.width * 0.12f, size.height * 0.92f),
-                                radius = size.width * 0.55f,
-                            ),
-                            radius = size.width * 0.55f,
-                            center = Offset(size.width * 0.12f, size.height * 0.92f),
-                        )
-                    }
-                    .padding(horizontal = 20.dp, vertical = 24.dp),
-                contentAlignment = Alignment.Center,
+            Surface(
+                shape = RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp),
+                color = volexColors.heroDeep,
+                shadowElevation = 6.dp,
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
-                    modifier = Modifier.widthIn(max = 760.dp).fillMaxWidth(),
-                ) {
-                    // Hijri & Gregorian Date
-                    Text(
-                        text = state.hijriGregDate,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Gold300.copy(alpha = 0.92f),
-                    )
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    // Brand Wordmark (Always LTR)
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        Text(
-                            text = buildAnnotatedString {
-                                withStyle(SpanStyle(color = Color.White)) { append("Volex ") }
-                                withStyle(SpanStyle(color = Gold400)) { append("Islam") }
-                            },
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 38.sp,
-                            lineHeight = 42.sp,
-                            letterSpacing = (-1.2).sp,
-                            modifier = Modifier.fillMaxWidth(),
-                            textAlign = if (lang.isArabic) TextAlign.End else TextAlign.Start,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(volexColors.heroDeep, volexColors.heroMid, volexColors.heroDeep),
+                            ),
                         )
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Text(
-                        text = VolexStrings.heroTagline(lang),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = Color.White,
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Text(
-                        text = VolexStrings.heroDesc(lang),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.74f),
-                    )
-
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    // Primary CTA Row
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Button(
-                            onClick = onReadQuran,
-                            shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Gold600,
-                                contentColor = Color.White,
-                            ),
-                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
-                            modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .testTag("hero_cta_quran"),
-                        ) {
-                            Text(
-                                text = VolexStrings.ctaQuran(lang),
-                                style = MaterialTheme.typography.labelLarge,
+                        .islamicGeometricPattern(volexColors.patternOnDark, tileSizeDp = 76.dp)
+                        .drawBehind {
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(
+                                        volexColors.heroGlowEmerald.copy(alpha = 0.45f),
+                                        Color.Transparent,
+                                    ),
+                                    center = Offset(size.width * 0.55f, 0f),
+                                    radius = size.width * 0.72f,
+                                ),
+                                radius = size.width * 0.72f,
+                                center = Offset(size.width * 0.55f, 0f),
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(
+                                        volexColors.heroGlowGold.copy(alpha = 0.20f),
+                                        Color.Transparent,
+                                    ),
+                                    center = Offset(size.width * 0.14f, size.height * 0.88f),
+                                    radius = size.width * 0.55f,
+                                ),
+                                radius = size.width * 0.55f,
+                                center = Offset(size.width * 0.14f, size.height * 0.88f),
                             )
-                        }
-
-                        Button(
-                            onClick = onOpenAdhkar,
-                            shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color.White.copy(alpha = 0.12f),
-                                contentColor = Color.White,
-                            ),
-                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
-                            modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .testTag("hero_cta_adhkar"),
-                        ) {
-                            Text(
-                                text = VolexStrings.ctaAdhkar(lang),
-                                style = MaterialTheme.typography.labelLarge,
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    // Live Next Prayer Strip
-                    val next = state.nextPrayer
-                    Surface(
-                        onClick = onOpenPrayer,
-                        shape = RoundedCornerShape(20.dp),
-                        color = Color.White.copy(alpha = 0.08f),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
+                        },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    // Hero Copy, Actions, Next Prayer & Daily Reminder
+                    Column(
                         modifier = Modifier
+                            .widthIn(max = 760.dp)
                             .fillMaxWidth()
-                            .testTag("hero_next_prayer_strip"),
+                            .padding(horizontal = 20.dp, vertical = 22.dp),
                     ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color.White.copy(alpha = 0.08f),
+                            border = BorderStroke(1.dp, Gold400.copy(alpha = 0.28f)),
+                        ) {
+                            Text(
+                                text = state.hijriGregDate,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Gold300,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            Text(
+                                text = buildAnnotatedString {
+                                    withStyle(SpanStyle(color = Color.White)) { append("Volex ") }
+                                    withStyle(SpanStyle(color = Gold400)) { append("Islam") }
+                                },
+                                fontFamily = InterFontFamily,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 36.sp,
+                                lineHeight = 40.sp,
+                                letterSpacing = (-1.1).sp,
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = if (lang.isArabic) TextAlign.End else TextAlign.Start,
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        Text(
+                            text = VolexStrings.heroTagline(lang),
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = Color.White,
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Text(
+                            text = VolexStrings.heroDesc(lang),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.White.copy(alpha = 0.78f),
+                        )
+
+                        Spacer(modifier = Modifier.height(18.dp))
+
+                        // Primary Oasis Action Buttons
                         Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Box(
+                            Button(
+                                onClick = onReadQuran,
+                                shape = CircleShape,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Gold600,
+                                    contentColor = Color.White,
+                                ),
+                                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
                                 modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(Gold500.copy(alpha = 0.16f)),
-                                contentAlignment = Alignment.Center,
+                                    .heightIn(min = 48.dp)
+                                    .testTag("hero_cta_quran"),
                             ) {
+                                Text(
+                                    text = VolexStrings.ctaQuran(lang),
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
                                 Icon(
-                                    imageVector = Icons.Rounded.Schedule,
-                                    contentDescription = stringResource(R.string.cd_next_prayer_icon),
-                                    tint = Gold300,
-                                    modifier = Modifier.size(22.dp),
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
                                 )
                             }
 
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = VolexStrings.nextPrayer(lang),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color.White.copy(alpha = 0.60f),
-                                )
-                                val prayerLabel = if (next != null) {
-                                    val base = VolexStrings.prayerName(next.key, lang)
-                                    val tomorrowSuffix = if (next.isTomorrow) " (${VolexStrings.prayerTomorrow(lang)})" else ""
-                                    "$base$tomorrowSuffix · ${PrayerTimesCalculator.formatPrayerTime(next.targetHour, lang)}"
-                                } else {
-                                    "—"
-                                }
-                                Text(
-                                    text = prayerLabel,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = Color.White,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = Brand950.copy(alpha = 0.72f),
+                            Button(
+                                onClick = onOpenAdhkar,
+                                shape = CircleShape,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color.White.copy(alpha = 0.14f),
+                                    contentColor = Color.White,
+                                ),
+                                border = BorderStroke(1.dp, Gold400.copy(alpha = 0.28f)),
+                                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("hero_cta_adhkar"),
                             ) {
                                 Text(
-                                    text = next?.let {
-                                        PrayerTimesCalculator.formatCountdown(it.remainingSeconds, lang)
-                                    } ?: "--:--:--",
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontFeatureSettings = "tnum",
-                                    ),
-                                    color = Gold300,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    text = VolexStrings.ctaAdhkar(lang),
+                                    style = MaterialTheme.typography.labelLarge,
                                 )
                             }
                         }
+
+                        Spacer(modifier = Modifier.height(18.dp))
+
+                        // Live Next Prayer Oasis Glass Strip
+                        val next = state.nextPrayer
+                        Surface(
+                            onClick = onOpenPrayer,
+                            shape = RoundedCornerShape(22.dp),
+                            color = Color.White.copy(alpha = 0.09f),
+                            border = BorderStroke(1.dp, Gold400.copy(alpha = 0.24f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("hero_next_prayer_strip"),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(Gold500.copy(alpha = 0.18f)),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Schedule,
+                                        contentDescription = stringResource(R.string.cd_next_prayer_icon),
+                                        tint = Gold300,
+                                        modifier = Modifier.size(22.dp),
+                                    )
+                                }
+
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = VolexStrings.nextPrayer(lang),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color.White.copy(alpha = 0.65f),
+                                    )
+                                    val prayerLabel = if (next != null) {
+                                        val base = VolexStrings.prayerName(next.key, lang)
+                                        val tomorrowSuffix = if (next.isTomorrow) " (${VolexStrings.prayerTomorrow(lang)})" else ""
+                                        "$base$tomorrowSuffix · ${PrayerTimesCalculator.formatPrayerTime(next.targetHour, lang)}"
+                                    } else {
+                                        "—"
+                                    }
+                                    Text(
+                                        text = prayerLabel,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = Color.White,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = Brand950.copy(alpha = 0.78f),
+                                    border = BorderStroke(1.dp, Gold400.copy(alpha = 0.25f)),
+                                ) {
+                                    Text(
+                                        text = next?.let {
+                                            PrayerTimesCalculator.formatCountdown(it.remainingSeconds, lang)
+                                        } ?: "--:--:--",
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontFeatureSettings = "tnum",
+                                        ),
+                                        color = Gold300,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(18.dp))
+
+                        // Today's Reminder Card (Framed with Islamic Arch & Botanical Filigree)
+                        DailyReminderCard(
+                            state = state,
+                            onSelectTab = onSelectDailyTab,
+                            onNext = onNextDaily,
+                            onCopy = {
+                                val item = state.currentDailyItem
+                                val src = if (lang.isArabic) item.srcAr else item.srcEn
+                                val textToCopy = "${item.ar}\n— $src\n\nVolex Islam"
+                                clipboard.setText(AnnotatedString(textToCopy))
+                                onCopied()
+                            },
+                        )
                     }
-
-                    Spacer(modifier = Modifier.height(20.dp))
-
-                    // Today's Reminder Card (Verse / Hadith)
-                    DailyReminderCard(
-                        state = state,
-                        onSelectTab = onSelectDailyTab,
-                        onNext = onNextDaily,
-                        onCopy = {
-                            val item = state.currentDailyItem
-                            val src = if (lang.isArabic) item.srcAr else item.srcEn
-                            val textToCopy = "${item.ar}\n— $src\n\nVolex Islam"
-                            clipboard.setText(AnnotatedString(textToCopy))
-                            onCopied()
-                        },
-                    )
                 }
             }
         }
 
-        // Quick Companion Overview Cards (Adhkar Progress + Continue Reading)
+        // Botanical Oasis Overview Section
         item {
             Column(
                 modifier = Modifier
@@ -347,31 +367,38 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    // Continue Reading Card
+                    // Continue Reading Oasis Card
                     val surah = state.currentSurahSummary
                     Surface(
                         onClick = onReadQuran,
-                        shape = RoundedCornerShape(24.dp),
+                        shape = RoundedCornerShape(26.dp),
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(1.dp, volexColors.cardBorder),
-                        shadowElevation = 1.dp,
+                        shadowElevation = 2.dp,
                         modifier = Modifier
                             .weight(1f)
                             .testTag("home_continue_reading_card"),
                     ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
+                        Column(
+                            modifier = Modifier
+                                .oasisBotanicalFrame(
+                                    archColor = volexColors.mihrabGoldStroke.copy(alpha = 0.5f),
+                                    palmColor = volexColors.palmSilhouette,
+                                )
+                                .padding(16.dp),
+                        ) {
                             Box(
                                 modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(volexColors.emeraldSoftContainer),
+                                    .size(42.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(volexColors.oasisWaterSoft),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.MenuBook,
                                     contentDescription = null,
-                                    tint = volexColors.emeraldOnSoftContainer,
-                                    modifier = Modifier.size(20.dp),
+                                    tint = volexColors.oasisWater,
+                                    modifier = Modifier.size(21.dp),
                                 )
                             }
                             Spacer(modifier = Modifier.height(12.dp))
@@ -393,26 +420,33 @@ fun HomeScreen(
                         }
                     }
 
-                    // Daily Adhkar Progress Card
+                    // Daily Adhkar Oasis Progress Card
                     val items = IslamicContent.adhkarFor(state.adhkarPeriod)
                     val completed = items.count { (state.currentAdhkarCounts[it.id] ?: 0) >= it.count }
                     val fraction = if (items.isNotEmpty()) completed.toFloat() / items.size else 0f
 
                     Surface(
                         onClick = onOpenAdhkar,
-                        shape = RoundedCornerShape(24.dp),
+                        shape = RoundedCornerShape(26.dp),
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(1.dp, volexColors.cardBorder),
-                        shadowElevation = 1.dp,
+                        shadowElevation = 2.dp,
                         modifier = Modifier
                             .weight(1f)
                             .testTag("home_adhkar_progress_card"),
                     ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
+                        Column(
+                            modifier = Modifier
+                                .oasisBotanicalFrame(
+                                    archColor = volexColors.mihrabGoldStroke.copy(alpha = 0.5f),
+                                    palmColor = volexColors.palmSilhouette,
+                                )
+                                .padding(16.dp),
+                        ) {
                             Box(
                                 modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .size(42.dp)
+                                    .clip(RoundedCornerShape(14.dp))
                                     .background(volexColors.goldSoftContainer),
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -420,7 +454,7 @@ fun HomeScreen(
                                     imageVector = Icons.Rounded.AutoAwesome,
                                     contentDescription = null,
                                     tint = volexColors.goldOnSoftContainer,
-                                    modifier = Modifier.size(20.dp),
+                                    modifier = Modifier.size(21.dp),
                                 )
                             }
                             Spacer(modifier = Modifier.height(12.dp))
@@ -443,21 +477,31 @@ fun HomeScreen(
                                     .height(6.dp)
                                     .clip(CircleShape),
                                 color = volexColors.goldAccent,
-                                trackColor = volexColors.emeraldSoftContainer,
+                                trackColor = volexColors.trackCounterRing,
                                 strokeCap = StrokeCap.Round,
                             )
                         }
                     }
                 }
 
-                // Trusted Islamic Resources Footer Card
+                OasisOrnamentalDivider(modifier = Modifier.padding(horizontal = 24.dp))
+
+                // Trusted Islamic Resources Sanctuary Card
                 Surface(
-                    shape = RoundedCornerShape(24.dp),
+                    shape = RoundedCornerShape(26.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, volexColors.cardBorder),
+                    shadowElevation = 1.dp,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Column(modifier = Modifier.padding(20.dp)) {
+                    Column(
+                        modifier = Modifier
+                            .oasisBotanicalFrame(
+                                archColor = volexColors.mihrabGoldStroke.copy(alpha = 0.4f),
+                                palmColor = volexColors.palmSilhouette,
+                            )
+                            .padding(20.dp),
+                    ) {
                         SectionEyebrow(text = VolexStrings.trustedResources(lang))
                         Spacer(modifier = Modifier.height(14.dp))
 
@@ -478,8 +522,9 @@ fun HomeScreen(
                                             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                                         }
                                     },
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(16.dp),
                                     color = volexColors.emeraldSoftContainer,
+                                    border = BorderStroke(1.dp, volexColors.cardBorder),
                                     modifier = Modifier
                                         .weight(1f)
                                         .heightIn(min = 48.dp)
@@ -537,27 +582,29 @@ private fun DailyReminderCard(
     Surface(
         shape = RoundedCornerShape(28.dp),
         color = Color.White.copy(alpha = 0.09f),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+        border = BorderStroke(1.dp, Gold400.copy(alpha = 0.28f)),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("daily_reminder_card"),
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
+        Column(
+            modifier = Modifier
+                .oasisBotanicalFrame(
+                    archColor = Gold300.copy(alpha = 0.22f),
+                    palmColor = Gold300.copy(alpha = 0.09f),
+                )
+                .padding(20.dp),
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(
-                    text = VolexStrings.dailyTitle(lang),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = Gold300,
-                )
+                SectionEyebrow(text = VolexStrings.dailyTitle(lang), onDark = true)
 
-                // Verse / Hadith Segmented Switcher
                 Surface(
                     shape = CircleShape,
-                    color = Color.Black.copy(alpha = 0.25f),
+                    color = Color.Black.copy(alpha = 0.28f),
                 ) {
                     Row(modifier = Modifier.padding(3.dp)) {
                         DailyTabChip(
@@ -604,7 +651,7 @@ private fun DailyReminderCard(
                             Text(
                                 text = reminder.en,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = Color.White.copy(alpha = 0.78f),
+                                color = Color.White.copy(alpha = 0.80f),
                             )
                         }
                     }
@@ -613,13 +660,13 @@ private fun DailyReminderCard(
                     Text(
                         text = if (lang.isArabic) reminder.srcAr else reminder.srcEn,
                         style = MaterialTheme.typography.labelMedium,
-                        color = Gold300.copy(alpha = 0.92f),
+                        color = Gold300.copy(alpha = 0.94f),
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
-            HorizontalDivider(color = Color.White.copy(alpha = 0.12f))
+            HorizontalDivider(color = Gold400.copy(alpha = 0.18f))
             Spacer(modifier = Modifier.height(12.dp))
 
             Row(
@@ -629,7 +676,7 @@ private fun DailyReminderCard(
                 Surface(
                     onClick = onCopy,
                     shape = CircleShape,
-                    color = Color.White.copy(alpha = 0.12f),
+                    color = Color.White.copy(alpha = 0.14f),
                     modifier = Modifier
                         .heightIn(min = 48.dp)
                         .testTag("daily_copy_button"),
@@ -669,13 +716,13 @@ private fun DailyReminderCard(
                         Icon(
                             imageVector = Icons.Rounded.Refresh,
                             contentDescription = stringResource(R.string.cd_next_reminder),
-                            tint = Color.White.copy(alpha = 0.85f),
+                            tint = Gold300,
                             modifier = Modifier.size(16.dp),
                         )
                         Text(
                             text = VolexStrings.dailyNext(lang),
                             style = MaterialTheme.typography.labelLarge,
-                            color = Color.White.copy(alpha = 0.88f),
+                            color = Color.White.copy(alpha = 0.90f),
                         )
                     }
                 }
@@ -705,7 +752,7 @@ private fun DailyTabChip(
             text = label,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
-            color = if (selected) Brand950 else Color.White.copy(alpha = 0.78f),
+            color = if (selected) Brand950 else Color.White.copy(alpha = 0.80f),
         )
     }
 }

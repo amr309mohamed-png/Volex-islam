@@ -72,8 +72,13 @@ import com.example.data.IslamicContent
 import com.example.data.VolexStrings
 import com.example.data.formatLocalizedDigits
 import com.example.ui.VolexUiState
-import com.example.ui.components.SectionEyebrow
+import com.example.ui.components.OasisOrnamentalDivider
+import com.example.ui.components.OasisSectionBanner
+import com.example.ui.components.oasisBotanicalFrame
 import com.example.ui.theme.AmiriFontFamily
+import com.example.ui.theme.Brand950
+import com.example.ui.theme.Gold400
+import com.example.ui.theme.Gold500
 import com.example.ui.theme.LocalVolexColors
 import kotlinx.coroutines.delay
 
@@ -98,7 +103,7 @@ fun AdhkarScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -107,56 +112,52 @@ fun AdhkarScreen(
                 modifier = Modifier
                     .widthIn(max = 760.dp)
                     .fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                SectionEyebrow(text = VolexStrings.adhkarEyebrow(lang))
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = VolexStrings.adhkarTitle(lang),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Morning / Evening Segmented Control
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, volexColors.cardBorder),
-                    modifier = Modifier.fillMaxWidth(),
+                // Morning Sunlit Oasis / Evening Twilight Oasis Header Banner
+                OasisSectionBanner(
+                    eyebrow = VolexStrings.adhkarEyebrow(lang),
+                    title = VolexStrings.adhkarTitle(lang),
+                    isSunlitMood = state.adhkarPeriod == AdhkarPeriod.MORNING,
                 ) {
-                    Row(
-                        modifier = Modifier.padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.Black.copy(alpha = 0.28f),
+                        border = BorderStroke(1.dp, Gold400.copy(alpha = 0.28f)),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        AdhkarPeriodButton(
-                            label = VolexStrings.adhkarMorning(lang),
-                            icon = Icons.Rounded.WbSunny,
-                            selected = state.adhkarPeriod == AdhkarPeriod.MORNING,
-                            onClick = { onSelectPeriod(AdhkarPeriod.MORNING) },
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("adhkar_tab_morning"),
-                        )
-                        AdhkarPeriodButton(
-                            label = VolexStrings.adhkarEvening(lang),
-                            icon = Icons.Rounded.NightsStay,
-                            selected = state.adhkarPeriod == AdhkarPeriod.EVENING,
-                            onClick = { onSelectPeriod(AdhkarPeriod.EVENING) },
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("adhkar_tab_evening"),
-                        )
+                        Row(
+                            modifier = Modifier.padding(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            AdhkarPeriodButton(
+                                label = VolexStrings.adhkarMorning(lang),
+                                icon = Icons.Rounded.WbSunny,
+                                selected = state.adhkarPeriod == AdhkarPeriod.MORNING,
+                                onClick = { onSelectPeriod(AdhkarPeriod.MORNING) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("adhkar_tab_morning"),
+                            )
+                            AdhkarPeriodButton(
+                                label = VolexStrings.adhkarEvening(lang),
+                                icon = Icons.Rounded.NightsStay,
+                                selected = state.adhkarPeriod == AdhkarPeriod.EVENING,
+                                onClick = { onSelectPeriod(AdhkarPeriod.EVENING) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("adhkar_tab_evening"),
+                            )
+                        }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Daily Progress Bar + Reset
+                // Oasis Progress Capsule + Reset
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(22.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, volexColors.cardBorder),
+                    shadowElevation = 1.dp,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
@@ -188,6 +189,7 @@ fun AdhkarScreen(
                             onClick = onReset,
                             shape = CircleShape,
                             color = volexColors.emeraldSoftContainer,
+                            border = BorderStroke(1.dp, volexColors.cardBorder),
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
                                 .testTag("adhkar_reset_button"),
@@ -244,11 +246,11 @@ private fun AdhkarPeriodButton(
     modifier: Modifier = Modifier,
 ) {
     val bg by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+        targetValue = if (selected) Gold500 else Color.Transparent,
         label = "adhkarTabBg",
     )
     val content by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+        targetValue = if (selected) Brand950 else Color.White.copy(alpha = 0.85f),
         label = "adhkarTabContent",
     )
     Row(
@@ -271,6 +273,7 @@ private fun AdhkarPeriodButton(
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
             color = content,
         )
     }
@@ -308,7 +311,7 @@ private fun DhikrCard(
         label = "dhikrRingSweep",
     )
     val cardBg by animateColorAsState(
-        targetValue = if (isComplete) volexColors.dhikrDoneBackground else MaterialTheme.colorScheme.surface,
+        targetValue = if (isComplete) volexColors.dhikrDoneBackground else volexColors.parchmentSurface,
         label = "dhikrCardBg",
     )
 
@@ -323,18 +326,26 @@ private fun DhikrCard(
     }
 
     Surface(
-        shape = RoundedCornerShape(26.dp),
+        shape = RoundedCornerShape(28.dp),
         color = cardBg,
         border = BorderStroke(
-            width = 1.dp,
-            color = if (isComplete) volexColors.doneCounterRing.copy(alpha = 0.35f) else volexColors.cardBorder,
+            width = 1.2.dp,
+            color = if (isComplete) volexColors.doneCounterRing.copy(alpha = 0.48f) else volexColors.cardBorder,
         ),
-        shadowElevation = if (isComplete) 0.dp else 1.dp,
+        shadowElevation = if (isComplete) 0.dp else 2.dp,
         modifier = modifier.testTag("dhikr_card_${item.id}"),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .oasisBotanicalFrame(
+                    archColor = if (isComplete) {
+                        volexColors.doneCounterRing.copy(alpha = 0.30f)
+                    } else {
+                        volexColors.mihrabGoldStroke.copy(alpha = 0.45f)
+                    },
+                    palmColor = volexColors.palmSilhouette,
+                )
                 .clickable(
                     enabled = !isComplete,
                     interactionSource = remember { MutableInteractionSource() },
@@ -369,7 +380,9 @@ private fun DhikrCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(14.dp))
+            OasisOrnamentalDivider()
+            Spacer(modifier = Modifier.height(10.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -394,7 +407,6 @@ private fun DhikrCard(
                     )
                 }
 
-                // Interactive Animated Circular Progress Counter Button (66.dp > 48.dp)
                 val cdText = "${VolexStrings.adhkarTapRemaining(lang)}: $remaining"
                 Box(
                     modifier = Modifier

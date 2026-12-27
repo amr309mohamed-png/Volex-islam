@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -51,6 +53,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -69,7 +72,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.data.AppLanguage
 import com.example.data.VolexStrings
+import com.example.ui.components.OasisCanvasBackground
 import com.example.ui.components.VolexLogoMark
+import com.example.ui.components.islamicGeometricPattern
 import com.example.ui.screens.AdhkarScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.PrayerScreen
@@ -139,7 +144,7 @@ fun VolexApp(viewModel: VolexViewModel) {
 
             Scaffold(
                 modifier = Modifier.fillMaxSize(),
-                containerColor = MaterialTheme.colorScheme.background,
+                containerColor = Color.Transparent,
                 contentWindowInsets = WindowInsets.safeDrawing,
                 topBar = {
                     VolexTopBar(
@@ -150,37 +155,44 @@ fun VolexApp(viewModel: VolexViewModel) {
                 },
                 bottomBar = {
                     if (!useRail) {
-                        NavigationBar(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            tonalElevation = 2.dp,
-                        ) {
-                            NAV_ITEMS.forEach { item ->
-                                val selected = state.selectedDestination == item.destination
-                                NavigationBarItem(
-                                    selected = selected,
-                                    onClick = { viewModel.selectDestination(item.destination) },
-                                    icon = {
-                                        Icon(
-                                            imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                                            contentDescription = item.label(state.language),
-                                        )
-                                    },
-                                    label = {
-                                        Text(
-                                            text = item.label(state.language),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            maxLines = 1,
-                                        )
-                                    },
-                                    colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = MaterialTheme.colorScheme.primary,
-                                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                                        indicatorColor = volexColors.emeraldSoftContainer,
-                                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    ),
-                                    modifier = Modifier.testTag(item.tag),
-                                )
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            HorizontalDivider(
+                                thickness = 1.dp,
+                                color = volexColors.cardBorder,
+                            )
+                            NavigationBar(
+                                containerColor = volexColors.navBarSurface,
+                                tonalElevation = 0.dp,
+                            ) {
+                                NAV_ITEMS.forEach { item ->
+                                    val selected = state.selectedDestination == item.destination
+                                    NavigationBarItem(
+                                        selected = selected,
+                                        onClick = { viewModel.selectDestination(item.destination) },
+                                        icon = {
+                                            Icon(
+                                                imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                                                contentDescription = item.label(state.language),
+                                            )
+                                        },
+                                        label = {
+                                            Text(
+                                                text = item.label(state.language),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                                maxLines = 1,
+                                            )
+                                        },
+                                        colors = NavigationBarItemDefaults.colors(
+                                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        ),
+                                        modifier = Modifier.testTag(item.tag),
+                                    )
+                                }
                             }
                         }
                     }
@@ -196,90 +208,93 @@ fun VolexApp(viewModel: VolexViewModel) {
                     }
                 },
             ) { innerPadding ->
-                Row(
+                OasisCanvasBackground(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding),
                 ) {
-                    if (useRail) {
-                        NavigationRail(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            modifier = Modifier.fillMaxHeight(),
-                        ) {
-                            Spacer(modifier = Modifier.height(16.dp))
-                            NAV_ITEMS.forEach { item ->
-                                val selected = state.selectedDestination == item.destination
-                                NavigationRailItem(
-                                    selected = selected,
-                                    onClick = { viewModel.selectDestination(item.destination) },
-                                    icon = {
-                                        Icon(
-                                            imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                                            contentDescription = item.label(state.language),
-                                        )
-                                    },
-                                    label = {
-                                        Text(
-                                            text = item.label(state.language),
-                                            style = MaterialTheme.typography.labelSmall,
-                                        )
-                                    },
-                                    colors = NavigationRailItemDefaults.colors(
-                                        selectedIconColor = MaterialTheme.colorScheme.primary,
-                                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                                        indicatorColor = volexColors.emeraldSoftContainer,
-                                    ),
-                                    modifier = Modifier.testTag("${item.tag}_rail"),
-                                )
+                    Row(modifier = Modifier.fillMaxSize()) {
+                        if (useRail) {
+                            NavigationRail(
+                                containerColor = volexColors.navBarSurface,
+                                modifier = Modifier.fillMaxHeight(),
+                            ) {
+                                Spacer(modifier = Modifier.height(16.dp))
+                                NAV_ITEMS.forEach { item ->
+                                    val selected = state.selectedDestination == item.destination
+                                    NavigationRailItem(
+                                        selected = selected,
+                                        onClick = { viewModel.selectDestination(item.destination) },
+                                        icon = {
+                                            Icon(
+                                                imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                                                contentDescription = item.label(state.language),
+                                            )
+                                        },
+                                        label = {
+                                            Text(
+                                                text = item.label(state.language),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            )
+                                        },
+                                        colors = NavigationRailItemDefaults.colors(
+                                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                        ),
+                                        modifier = Modifier.testTag("${item.tag}_rail"),
+                                    )
+                                }
                             }
                         }
-                    }
 
-                    Crossfade(
-                        targetState = state.selectedDestination,
-                        label = "volexDestination",
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
-                    ) { destination ->
-                        when (destination) {
-                            VolexDestination.HOME -> HomeScreen(
-                                state = state,
-                                onReadQuran = {
-                                    viewModel.selectDestination(VolexDestination.QURAN, openQuranReader = true)
-                                },
-                                onOpenAdhkar = { viewModel.selectDestination(VolexDestination.ADHKAR) },
-                                onOpenPrayer = { viewModel.selectDestination(VolexDestination.PRAYER) },
-                                onSelectDailyTab = viewModel::selectDailyTab,
-                                onNextDaily = viewModel::nextDailyReminder,
-                                onCopied = viewModel::notifyCopied,
-                            )
+                        Crossfade(
+                            targetState = state.selectedDestination,
+                            label = "volexDestination",
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                        ) { destination ->
+                            when (destination) {
+                                VolexDestination.HOME -> HomeScreen(
+                                    state = state,
+                                    onReadQuran = {
+                                        viewModel.selectDestination(VolexDestination.QURAN, openQuranReader = true)
+                                    },
+                                    onOpenAdhkar = { viewModel.selectDestination(VolexDestination.ADHKAR) },
+                                    onOpenPrayer = { viewModel.selectDestination(VolexDestination.PRAYER) },
+                                    onSelectDailyTab = viewModel::selectDailyTab,
+                                    onNextDaily = viewModel::nextDailyReminder,
+                                    onCopied = viewModel::notifyCopied,
+                                )
 
-                            VolexDestination.QURAN -> QuranScreen(
-                                state = state,
-                                onSearchChange = viewModel::updateSurahSearch,
-                                onSelectSurah = viewModel::openSurah,
-                                onCloseReader = viewModel::closeReaderOnCompact,
-                                onRetry = viewModel::loadQuranInitial,
-                                onSelectReciter = viewModel::selectReciter,
-                                onToggleAudio = viewModel::toggleAudioPlayPause,
-                                onSeekAudio = viewModel::seekAudio,
-                                onAdjustFontSize = viewModel::adjustQuranFontSize,
-                            )
+                                VolexDestination.QURAN -> QuranScreen(
+                                    state = state,
+                                    onSearchChange = viewModel::updateSurahSearch,
+                                    onSelectSurah = viewModel::openSurah,
+                                    onCloseReader = viewModel::closeReaderOnCompact,
+                                    onRetry = viewModel::loadQuranInitial,
+                                    onSelectReciter = viewModel::selectReciter,
+                                    onToggleAudio = viewModel::toggleAudioPlayPause,
+                                    onSeekAudio = viewModel::seekAudio,
+                                    onAdjustFontSize = viewModel::adjustQuranFontSize,
+                                )
 
-                            VolexDestination.ADHKAR -> AdhkarScreen(
-                                state = state,
-                                onSelectPeriod = viewModel::selectAdhkarPeriod,
-                                onIncrementDhikr = viewModel::incrementDhikr,
-                                onReset = viewModel::resetCurrentAdhkar,
-                            )
+                                VolexDestination.ADHKAR -> AdhkarScreen(
+                                    state = state,
+                                    onSelectPeriod = viewModel::selectAdhkarPeriod,
+                                    onIncrementDhikr = viewModel::incrementDhikr,
+                                    onReset = viewModel::resetCurrentAdhkar,
+                                )
 
-                            VolexDestination.PRAYER -> PrayerScreen(
-                                state = state,
-                                onUseLocation = viewModel::fetchCurrentLocation,
-                                onLocationPermissionDenied = viewModel::onLocationPermissionDenied,
-                                onSelectMethod = viewModel::selectCalculationMethod,
-                            )
+                                VolexDestination.PRAYER -> PrayerScreen(
+                                    state = state,
+                                    onUseLocation = viewModel::fetchCurrentLocation,
+                                    onLocationPermissionDenied = viewModel::onLocationPermissionDenied,
+                                    onSelectMethod = viewModel::selectCalculationMethod,
+                                )
+                            }
                         }
                     }
                 }
@@ -298,9 +313,15 @@ private fun VolexTopBar(
     val switchDesc = stringResource(R.string.cd_language_switch)
     val logoDesc = stringResource(R.string.cd_volex_logo)
 
-    Surface(
-        color = volexColors.heroDeep,
-        modifier = Modifier.fillMaxWidth(),
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                Brush.horizontalGradient(
+                    colors = listOf(volexColors.heroDeep, volexColors.heroMid, volexColors.heroDeep),
+                ),
+            )
+            .islamicGeometricPattern(volexColors.patternOnDark, tileSizeDp = 56.dp),
     ) {
         Row(
             modifier = Modifier
@@ -335,11 +356,10 @@ private fun VolexTopBar(
                 }
             }
 
-            // AR ⇄ EN Pill Switcher (48.dp touch target)
             Surface(
                 onClick = onToggleLanguage,
                 shape = CircleShape,
-                color = Color.White.copy(alpha = 0.12f),
+                color = Color.White.copy(alpha = 0.13f),
                 modifier = Modifier
                     .heightIn(min = 48.dp)
                     .semantics { contentDescription = switchDesc }
@@ -355,6 +375,10 @@ private fun VolexTopBar(
                 }
             }
         }
+        HorizontalDivider(
+            thickness = 1.dp,
+            color = Gold400.copy(alpha = 0.24f),
+        )
     }
 }
 

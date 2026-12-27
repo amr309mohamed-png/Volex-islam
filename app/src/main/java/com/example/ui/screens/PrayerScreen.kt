@@ -78,8 +78,11 @@ import com.example.data.PrayerTimesCalculator
 import com.example.data.VolexStrings
 import com.example.data.formatLocalizedDigits
 import com.example.ui.VolexUiState
+import com.example.ui.components.OasisOrnamentalDivider
 import com.example.ui.components.SectionEyebrow
 import com.example.ui.components.islamicGeometricPattern
+import com.example.ui.components.oasisBotanicalFrame
+import com.example.ui.theme.Brand800
 import com.example.ui.theme.Gold300
 import com.example.ui.theme.Gold400
 import com.example.ui.theme.Gold500
@@ -119,15 +122,16 @@ fun PrayerScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         item {
             Column(
                 modifier = Modifier
                     .widthIn(max = 920.dp)
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
             ) {
                 SectionEyebrow(text = VolexStrings.prayerEyebrow(lang))
                 Spacer(modifier = Modifier.height(6.dp))
@@ -155,18 +159,18 @@ fun PrayerScreen(
                             state = state,
                             onLocateClick = requestLocationClick,
                             onSelectMethod = onSelectMethod,
-                            modifier = Modifier.weight(0.45f),
+                            modifier = Modifier.weight(0.46f),
                         )
                         PrayerScheduleGrid(
                             state = state,
                             columns = 3,
-                            modifier = Modifier.weight(0.55f),
+                            modifier = Modifier.weight(0.54f),
                         )
                     }
                 } else {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         NextPrayerHeroCard(
                             state = state,
@@ -174,6 +178,7 @@ fun PrayerScreen(
                             onSelectMethod = onSelectMethod,
                             modifier = Modifier.fillMaxWidth(),
                         )
+                        OasisOrnamentalDivider(modifier = Modifier.padding(horizontal = 24.dp))
                         PrayerScheduleGrid(
                             state = state,
                             columns = 2,
@@ -222,215 +227,220 @@ private fun NextPrayerHeroCard(
     Surface(
         shape = RoundedCornerShape(30.dp),
         color = volexColors.heroMid,
-        shadowElevation = 4.dp,
+        border = BorderStroke(1.2.dp, Gold400.copy(alpha = 0.34f)),
+        shadowElevation = 6.dp,
         modifier = modifier.testTag("prayer_hero_card"),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .islamicGeometricPattern(volexColors.patternOnDark)
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(volexColors.heroDeep, volexColors.heroMid, Brand800),
+                    ),
+                )
+                .islamicGeometricPattern(volexColors.patternOnDark, tileSizeDp = 72.dp)
                 .drawBehind {
                     drawCircle(
                         brush = Brush.radialGradient(
                             colors = listOf(Gold500.copy(alpha = 0.22f), Color.Transparent),
-                            center = Offset(size.width * 0.85f, size.height * 0.1f),
+                            center = Offset(size.width * 0.85f, size.height * 0.12f),
                             radius = size.width * 0.6f,
                         ),
                         radius = size.width * 0.6f,
-                        center = Offset(size.width * 0.85f, size.height * 0.1f),
+                        center = Offset(size.width * 0.85f, size.height * 0.12f),
                     )
                 }
+                .oasisBotanicalFrame(
+                    archColor = Gold300.copy(alpha = 0.28f),
+                    palmColor = Gold300.copy(alpha = 0.09f),
+                )
                 .padding(22.dp),
         ) {
-            Text(
-                text = VolexStrings.nextPrayer(lang),
-                style = MaterialTheme.typography.labelLarge,
-                color = Color.White.copy(alpha = 0.65f),
-            )
-            Spacer(modifier = Modifier.height(6.dp))
+                SectionEyebrow(text = VolexStrings.nextPrayer(lang), onDark = true)
+                Spacer(modifier = Modifier.height(6.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                val nextTitle = if (next != null) {
-                    val base = VolexStrings.prayerName(next.key, lang)
-                    if (next.isTomorrow) "$base (${VolexStrings.prayerTomorrow(lang)})" else base
-                } else {
-                    "—"
-                }
-                Text(
-                    text = nextTitle,
-                    style = MaterialTheme.typography.displaySmall,
-                    color = Color.White,
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = PrayerTimesCalculator.formatPrayerTime(next?.targetHour, lang),
-                    style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                    color = Gold300,
-                )
-            }
-
-            Spacer(modifier = Modifier.height(22.dp))
-
-            Text(
-                text = VolexStrings.prayerRemaining(lang),
-                style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.60f),
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Text(
-                    text = next?.let {
-                        PrayerTimesCalculator.formatCountdown(it.remainingSeconds, lang)
-                    } ?: "--:--:--",
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 44.sp,
-                    lineHeight = 50.sp,
-                    letterSpacing = (-1.2).sp,
-                    color = Color.White,
-                    style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
-                    modifier = Modifier.testTag("prayer_countdown_text"),
-                )
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(CircleShape),
-                color = Gold400,
-                trackColor = Color.White.copy(alpha = 0.14f),
-                strokeCap = StrokeCap.Round,
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
-            HorizontalDivider(color = Color.White.copy(alpha = 0.12f))
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Location Display Row
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.LocationOn,
-                    contentDescription = stringResource(R.string.cd_location_pin),
-                    tint = Gold300,
-                    modifier = Modifier.size(20.dp),
-                )
-                Text(
-                    text = locationLabel,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = Color.White,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Use My Location + Method Selector
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(
-                    onClick = onLocateClick,
-                    enabled = !state.isLocating,
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Gold600,
-                        contentColor = Color.White,
-                    ),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .testTag("prayer_locate_button"),
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    if (state.isLocating) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp,
-                            color = Color.White,
-                        )
+                    val nextTitle = if (next != null) {
+                        val base = VolexStrings.prayerName(next.key, lang)
+                        if (next.isTomorrow) "$base (${VolexStrings.prayerTomorrow(lang)})" else base
                     } else {
-                        Icon(
-                            imageVector = Icons.Rounded.MyLocation,
-                            contentDescription = stringResource(R.string.cd_use_location),
-                            modifier = Modifier.size(18.dp),
-                        )
+                        "—"
                     }
-                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = VolexStrings.prayerLocate(lang),
-                        style = MaterialTheme.typography.labelLarge,
+                        text = nextTitle,
+                        style = MaterialTheme.typography.displaySmall,
+                        color = Color.White,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = PrayerTimesCalculator.formatPrayerTime(next?.targetHour, lang),
+                        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                        color = Gold300,
                     )
                 }
 
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    Surface(
-                        onClick = { methodMenuExpanded = true },
-                        shape = RoundedCornerShape(14.dp),
-                        color = Color.White.copy(alpha = 0.12f),
+                Spacer(modifier = Modifier.height(20.dp))
+
+                Text(
+                    text = VolexStrings.prayerRemaining(lang),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White.copy(alpha = 0.68f),
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Text(
+                        text = next?.let {
+                            PrayerTimesCalculator.formatCountdown(it.remainingSeconds, lang)
+                        } ?: "--:--:--",
+                        fontFamily = InterFontFamily,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 44.sp,
+                        lineHeight = 50.sp,
+                        letterSpacing = (-1.2).sp,
+                        color = Color.White,
+                        style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
+                        modifier = Modifier.testTag("prayer_countdown_text"),
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(6.dp)
+                        .clip(CircleShape),
+                    color = Gold400,
+                    trackColor = Color.White.copy(alpha = 0.16f),
+                    strokeCap = StrokeCap.Round,
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+                HorizontalDivider(color = Gold400.copy(alpha = 0.20f))
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.LocationOn,
+                        contentDescription = stringResource(R.string.cd_location_pin),
+                        tint = Gold300,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Text(
+                        text = locationLabel,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = Color.White,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(
+                        onClick = onLocateClick,
+                        enabled = !state.isLocating,
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Gold600,
+                            contentColor = Color.White,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
-                            .testTag("prayer_method_selector"),
+                            .testTag("prayer_locate_button"),
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = VolexStrings.prayerMethod(lang),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color.White.copy(alpha = 0.62f),
-                                )
-                                Text(
-                                    text = state.activeCalculationMethod.localizedName(lang),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = Color.White,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
+                        if (state.isLocating) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = Color.White,
+                            )
+                        } else {
                             Icon(
-                                imageVector = Icons.Rounded.KeyboardArrowDown,
-                                contentDescription = null,
-                                tint = Gold300,
-                                modifier = Modifier.size(20.dp),
+                                imageVector = Icons.Rounded.MyLocation,
+                                contentDescription = stringResource(R.string.cd_use_location),
+                                modifier = Modifier.size(18.dp),
                             )
                         }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = VolexStrings.prayerLocate(lang),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
                     }
 
-                    DropdownMenu(
-                        expanded = methodMenuExpanded,
-                        onDismissRequest = { methodMenuExpanded = false },
-                    ) {
-                        CalculationMethod.entries.forEach { method ->
-                            DropdownMenuItem(
-                                text = {
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        Surface(
+                            onClick = { methodMenuExpanded = true },
+                            shape = RoundedCornerShape(16.dp),
+                            color = Color.White.copy(alpha = 0.14f),
+                            border = BorderStroke(1.dp, Gold400.copy(alpha = 0.24f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("prayer_method_selector"),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = method.localizedName(lang),
-                                        fontWeight = if (method == state.activeCalculationMethod) FontWeight.Bold else FontWeight.Normal,
+                                        text = VolexStrings.prayerMethod(lang),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color.White.copy(alpha = 0.68f),
                                     )
-                                },
-                                onClick = {
-                                    methodMenuExpanded = false
-                                    onSelectMethod(method)
-                                },
-                                modifier = Modifier.testTag("prayer_method_${method.id}"),
-                            )
+                                    Text(
+                                        text = state.activeCalculationMethod.localizedName(lang),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = Color.White,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Icon(
+                                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                                    contentDescription = null,
+                                    tint = Gold300,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
                         }
+
+                        DropdownMenu(
+                            expanded = methodMenuExpanded,
+                            onDismissRequest = { methodMenuExpanded = false },
+                        ) {
+                            CalculationMethod.entries.forEach { method ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = method.localizedName(lang),
+                                            fontWeight = if (method == state.activeCalculationMethod) FontWeight.Bold else FontWeight.Normal,
+                                        )
+                                    },
+                                    onClick = {
+                                        methodMenuExpanded = false
+                                        onSelectMethod(method)
+                                    },
+                                    modifier = Modifier.testTag("prayer_method_${method.id}"),
+                                )
+                            }
                     }
                 }
             }
@@ -495,18 +505,22 @@ private fun PrayerTimeTile(
     val icon = prayerIconFor(key)
 
     Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = if (isNext) volexColors.goldSoftContainer else MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(26.dp),
+        color = if (isNext) volexColors.goldSoftContainer else volexColors.parchmentSurface,
         border = BorderStroke(
-            width = if (isNext) 2.dp else 1.dp,
-            color = if (isNext) Gold500.copy(alpha = 0.55f) else volexColors.cardBorder,
+            width = if (isNext) 2.dp else 1.2.dp,
+            color = if (isNext) Gold500.copy(alpha = 0.65f) else volexColors.cardBorder,
         ),
-        shadowElevation = if (isNext) 3.dp else 1.dp,
+        shadowElevation = if (isNext) 4.dp else 1.dp,
         modifier = modifier.testTag("prayer_tile_${key.name.lowercase()}"),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .oasisBotanicalFrame(
+                    archColor = if (isNext) Gold500.copy(alpha = 0.42f) else volexColors.mihrabGoldStroke.copy(alpha = 0.4f),
+                    palmColor = volexColors.palmSilhouette,
+                )
                 .padding(16.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
