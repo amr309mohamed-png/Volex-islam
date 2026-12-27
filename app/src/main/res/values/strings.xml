@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">Volex Islam</string>
+    <string name="cd_volex_logo">Volex Islam emblem</string>
+    <string name="cd_language_switch">Switch language between Arabic and English</string>
+    <string name="cd_next_prayer_icon">Next prayer time</string>
+    <string name="cd_copy_reminder">Copy daily reminder</string>
+    <string name="cd_next_reminder">Show another reminder</string>
+    <string name="cd_search_surah">Search surah</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_prev_surah">Previous surah</string>
+    <string name="cd_next_surah">Next surah</string>
+    <string name="cd_back_to_surahs">Back to surah list</string>
+    <string name="cd_play_recitation">Play recitation</string>
+    <string name="cd_pause_recitation">Pause recitation</string>
+    <string name="cd_decrease_font">Decrease Quran text size</string>
+    <string name="cd_increase_font">Increase Quran text size</string>
+    <string name="cd_reset_adhkar">Reset adhkar counter</string>
+    <string name="cd_dhikr_done">Dhikr completed</string>
+    <string name="cd_use_location">Use my current location</string>
+    <string name="cd_location_pin">Current location</string>
+    <string name="cd_open_external_link">Open resource in browser</string>
+</resources>

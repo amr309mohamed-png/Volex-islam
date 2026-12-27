@@ -1,0 +1,6 @@
+{
+  "name": "Volex Islam",
+  "description": "Modern Islamic companion app for reading and listening to the Noble Quran, daily morning and evening Adhkar with interactive counters, and astronomical prayer times.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

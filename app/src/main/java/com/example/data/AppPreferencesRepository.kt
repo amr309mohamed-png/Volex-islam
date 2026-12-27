@@ -1,0 +1,137 @@
+package com.example.data
+
+import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import java.util.Calendar
+
+private val Context.volexDataStore by preferencesDataStore(name = "volex_islam_prefs")
+
+data class StoredAppState(
+    val language: AppLanguage = AppLanguage.AR,
+    val lastSurah: Int = 1,
+    val reciterId: String = "afs",
+    val quranFontSizeSp: Int = 26,
+    val methodId: String? = null,
+    val hasCustomLocation: Boolean = false,
+    val latitude: Double = PrayerLocation.MAKKAH_DEFAULT.latitude,
+    val longitude: Double = PrayerLocation.MAKKAH_DEFAULT.longitude,
+    val cityAr: String = "",
+    val cityEn: String = "",
+    val adhkarDateStamp: String = "",
+    val morningCounts: Map<String, Int> = emptyMap(),
+    val eveningCounts: Map<String, Int> = emptyMap(),
+)
+
+class AppPreferencesRepository(private val context: Context) {
+
+    private object Keys {
+        val LANGUAGE = stringPreferencesKey("volex_lang")
+        val LAST_SURAH = intPreferencesKey("volex_surah")
+        val RECITER = stringPreferencesKey("volex_reciter")
+        val QURAN_FONT_SP = intPreferencesKey("volex_quran_font_sp")
+        val METHOD_ID = stringPreferencesKey("volex_method")
+        val HAS_CUSTOM_LOC = booleanPreferencesKey("volex_has_loc")
+        val LOC_LAT = doublePreferencesKey("volex_loc_lat")
+        val LOC_LNG = doublePreferencesKey("volex_loc_lng")
+        val LOC_CITY_AR = stringPreferencesKey("volex_loc_city_ar")
+        val LOC_CITY_EN = stringPreferencesKey("volex_loc_city_en")
+        val ADHKAR_DATE = stringPreferencesKey("volex_adhkar_date")
+        val ADHKAR_MORNING = stringPreferencesKey("volex_adhkar_morning")
+        val ADHKAR_EVENING = stringPreferencesKey("volex_adhkar_evening")
+    }
+
+    val stateFlow: Flow<StoredAppState> = context.volexDataStore.data.map { prefs ->
+        val today = currentDateStamp()
+        val storedDate = prefs[Keys.ADHKAR_DATE].orEmpty()
+        val sameDay = storedDate == today
+        StoredAppState(
+            language = AppLanguage.fromCode(prefs[Keys.LANGUAGE]),
+            lastSurah = (prefs[Keys.LAST_SURAH] ?: 1).coerceIn(1, 114),
+            reciterId = prefs[Keys.RECITER] ?: "afs",
+            quranFontSizeSp = (prefs[Keys.QURAN_FONT_SP] ?: 26).coerceIn(20, 38),
+            methodId = prefs[Keys.METHOD_ID],
+            hasCustomLocation = prefs[Keys.HAS_CUSTOM_LOC] ?: false,
+            latitude = prefs[Keys.LOC_LAT] ?: PrayerLocation.MAKKAH_DEFAULT.latitude,
+            longitude = prefs[Keys.LOC_LNG] ?: PrayerLocation.MAKKAH_DEFAULT.longitude,
+            cityAr = prefs[Keys.LOC_CITY_AR].orEmpty(),
+            cityEn = prefs[Keys.LOC_CITY_EN].orEmpty(),
+            adhkarDateStamp = if (sameDay) storedDate else today,
+            morningCounts = if (sameDay) decodeCountMap(prefs[Keys.ADHKAR_MORNING]) else emptyMap(),
+            eveningCounts = if (sameDay) decodeCountMap(prefs[Keys.ADHKAR_EVENING]) else emptyMap(),
+        )
+    }
+
+    suspend fun setLanguage(lang: AppLanguage) {
+        context.volexDataStore.edit { it[Keys.LANGUAGE] = lang.code }
+    }
+
+    suspend fun setLastSurah(surahNumber: Int) {
+        context.volexDataStore.edit { it[Keys.LAST_SURAH] = surahNumber.coerceIn(1, 114) }
+    }
+
+    suspend fun setReciter(reciterId: String) {
+        context.volexDataStore.edit { it[Keys.RECITER] = reciterId }
+    }
+
+    suspend fun setQuranFontSize(sizeSp: Int) {
+        context.volexDataStore.edit { it[Keys.QURAN_FONT_SP] = sizeSp.coerceIn(20, 38) }
+    }
+
+    suspend fun setPrayerMethod(methodId: String) {
+        context.volexDataStore.edit { it[Keys.METHOD_ID] = methodId }
+    }
+
+    suspend fun setLocation(lat: Double, lng: Double, cityAr: String, cityEn: String) {
+        context.volexDataStore.edit {
+            it[Keys.HAS_CUSTOM_LOC] = true
+            it[Keys.LOC_LAT] = lat
+            it[Keys.LOC_LNG] = lng
+            it[Keys.LOC_CITY_AR] = cityAr
+            it[Keys.LOC_CITY_EN] = cityEn
+        }
+    }
+
+    suspend fun saveAdhkarCounts(
+        period: AdhkarPeriod,
+        counts: Map<String, Int>,
+    ) {
+        val today = currentDateStamp()
+        context.volexDataStore.edit { prefs ->
+            if (prefs[Keys.ADHKAR_DATE] != today) {
+                prefs[Keys.ADHKAR_DATE] = today
+                prefs[Keys.ADHKAR_MORNING] = ""
+                prefs[Keys.ADHKAR_EVENING] = ""
+            }
+            val key = if (period == AdhkarPeriod.MORNING) Keys.ADHKAR_MORNING else Keys.ADHKAR_EVENING
+            prefs[key] = encodeCountMap(counts)
+        }
+    }
+
+    companion object {
+        fun currentDateStamp(): String {
+            val cal = Calendar.getInstance()
+            return "${cal.get(Calendar.YEAR)}-${cal.get(Calendar.MONTH) + 1}-${cal.get(Calendar.DAY_OF_MONTH)}"
+        }
+
+        private fun encodeCountMap(map: Map<String, Int>): String =
+            map.entries.joinToString(",") { "${it.key}:${it.value}" }
+
+        private fun decodeCountMap(raw: String?): Map<String, Int> {
+            if (raw.isNullOrBlank()) return emptyMap()
+            return raw.split(",").mapNotNull { entry ->
+                val parts = entry.split(":")
+                if (parts.size == 2) {
+                    val v = parts[1].toIntOrNull() ?: return@mapNotNull null
+                    parts[0] to v
+                } else null
+            }.toMap()
+        }
+    }
+}
