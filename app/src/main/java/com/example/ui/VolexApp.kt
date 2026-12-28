@@ -3,6 +3,7 @@ package com.example.ui
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -30,8 +32,10 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -47,9 +51,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,6 +64,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -71,7 +79,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.data.AppLanguage
+import com.example.data.AppThemeMode
 import com.example.data.VolexStrings
+import com.example.ui.components.ActiveAdhanBanner
+import com.example.ui.components.AppSettingsSheet
 import com.example.ui.components.OasisCanvasBackground
 import com.example.ui.components.VolexLogoMark
 import com.example.ui.components.islamicGeometricPattern
@@ -129,6 +140,16 @@ private val NAV_ITEMS = listOf(
 fun VolexApp(viewModel: VolexViewModel) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    var showSettingsSheet by remember { mutableStateOf(false) }
+    var scrollSettingsToAdhan by remember { mutableStateOf(false) }
+
+    val view = LocalView.current
+    DisposableEffect(view, state.keepScreenOn) {
+        view.keepScreenOn = state.keepScreenOn
+        onDispose {
+            view.keepScreenOn = false
+        }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.snackbarMessages.collect { message ->
@@ -137,7 +158,16 @@ fun VolexApp(viewModel: VolexViewModel) {
         }
     }
 
-    VolexIslamTheme(isArabic = state.language.isArabic) {
+    val isDarkTheme = when (state.themeMode) {
+        AppThemeMode.LIGHT -> false
+        AppThemeMode.DARK -> true
+        AppThemeMode.SYSTEM -> isSystemInDarkTheme()
+    }
+
+    VolexIslamTheme(
+        isArabic = state.language.isArabic,
+        darkTheme = isDarkTheme,
+    ) {
         val volexColors = LocalVolexColors.current
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val useRail = maxWidth >= 840.dp
@@ -149,7 +179,12 @@ fun VolexApp(viewModel: VolexViewModel) {
                 topBar = {
                     VolexTopBar(
                         language = state.language,
+                        isAlarmActive = state.adhanAlarmSettings.enabled,
                         onLogoClick = { viewModel.selectDestination(VolexDestination.HOME) },
+                        onOpenSettings = {
+                            scrollSettingsToAdhan = false
+                            showSettingsSheet = true
+                        },
                         onToggleLanguage = viewModel::toggleLanguage,
                     )
                 },
@@ -249,55 +284,97 @@ fun VolexApp(viewModel: VolexViewModel) {
                             }
                         }
 
-                        Crossfade(
-                            targetState = state.selectedDestination,
-                            label = "volexDestination",
+                        Column(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight(),
-                        ) { destination ->
-                            when (destination) {
-                                VolexDestination.HOME -> HomeScreen(
-                                    state = state,
-                                    onReadQuran = {
-                                        viewModel.selectDestination(VolexDestination.QURAN, openQuranReader = true)
-                                    },
-                                    onOpenAdhkar = { viewModel.selectDestination(VolexDestination.ADHKAR) },
-                                    onOpenPrayer = { viewModel.selectDestination(VolexDestination.PRAYER) },
-                                    onSelectDailyTab = viewModel::selectDailyTab,
-                                    onNextDaily = viewModel::nextDailyReminder,
-                                    onCopied = viewModel::notifyCopied,
-                                )
+                        ) {
+                            ActiveAdhanBanner(
+                                adhanStatusFlow = viewModel.adhanPlaybackStatus,
+                                lang = state.language,
+                                onStop = viewModel::stopAdhan,
+                            )
 
-                                VolexDestination.QURAN -> QuranScreen(
-                                    state = state,
-                                    onSearchChange = viewModel::updateSurahSearch,
-                                    onSelectSurah = viewModel::openSurah,
-                                    onCloseReader = viewModel::closeReaderOnCompact,
-                                    onRetry = viewModel::loadQuranInitial,
-                                    onSelectReciter = viewModel::selectReciter,
-                                    onToggleAudio = viewModel::toggleAudioPlayPause,
-                                    onSeekAudio = viewModel::seekAudio,
-                                    onAdjustFontSize = viewModel::adjustQuranFontSize,
-                                )
+                            Crossfade(
+                                targetState = state.selectedDestination,
+                                label = "volexDestination",
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth(),
+                            ) { destination ->
+                                when (destination) {
+                                    VolexDestination.HOME -> HomeScreen(
+                                        state = state,
+                                        prayerClockFlow = viewModel.prayerClock,
+                                        onReadQuran = {
+                                            viewModel.selectDestination(VolexDestination.QURAN, openQuranReader = true)
+                                        },
+                                        onOpenAdhkar = { viewModel.selectDestination(VolexDestination.ADHKAR) },
+                                        onOpenPrayer = { viewModel.selectDestination(VolexDestination.PRAYER) },
+                                        onSelectDailyTab = viewModel::selectDailyTab,
+                                        onNextDaily = viewModel::nextDailyReminder,
+                                        onCopied = viewModel::notifyCopied,
+                                    )
 
-                                VolexDestination.ADHKAR -> AdhkarScreen(
-                                    state = state,
-                                    onSelectPeriod = viewModel::selectAdhkarPeriod,
-                                    onIncrementDhikr = viewModel::incrementDhikr,
-                                    onReset = viewModel::resetCurrentAdhkar,
-                                )
+                                    VolexDestination.QURAN -> QuranScreen(
+                                        state = state,
+                                        audioStateFlow = viewModel.audioState,
+                                        onSearchChange = viewModel::updateSurahSearch,
+                                        onSelectSurah = viewModel::openSurah,
+                                        onCloseReader = viewModel::closeReaderOnCompact,
+                                        onRetry = viewModel::loadQuranInitial,
+                                        onSelectReciter = viewModel::selectReciter,
+                                        onToggleAudio = viewModel::toggleAudioPlayPause,
+                                        onSeekAudio = viewModel::seekAudio,
+                                        onAdjustFontSize = viewModel::adjustQuranFontSize,
+                                    )
 
-                                VolexDestination.PRAYER -> PrayerScreen(
-                                    state = state,
-                                    onUseLocation = viewModel::fetchCurrentLocation,
-                                    onLocationPermissionDenied = viewModel::onLocationPermissionDenied,
-                                    onSelectMethod = viewModel::selectCalculationMethod,
-                                )
+                                    VolexDestination.ADHKAR -> AdhkarScreen(
+                                        state = state,
+                                        onSelectPeriod = viewModel::selectAdhkarPeriod,
+                                        onIncrementDhikr = viewModel::incrementDhikr,
+                                        onReset = viewModel::resetCurrentAdhkar,
+                                    )
+
+                                    VolexDestination.PRAYER -> PrayerScreen(
+                                        state = state,
+                                        prayerClockFlow = viewModel.prayerClock,
+                                        onUseLocation = viewModel::fetchCurrentLocation,
+                                        onLocationPermissionDenied = viewModel::onLocationPermissionDenied,
+                                        onSelectMethod = viewModel::selectCalculationMethod,
+                                        onOpenAdhanSettings = {
+                                            scrollSettingsToAdhan = true
+                                            showSettingsSheet = true
+                                        },
+                                    )
+                                }
                             }
                         }
                     }
                 }
+            }
+
+            if (showSettingsSheet) {
+                AppSettingsSheet(
+                    state = state,
+                    adhanStatusFlow = viewModel.adhanPlaybackStatus,
+                    scrollToAdhan = scrollSettingsToAdhan,
+                    onDismiss = { showSettingsSheet = false },
+                    onSelectTheme = viewModel::setThemeMode,
+                    onSelectLanguage = viewModel::setLanguage,
+                    onAdjustQuranFontSize = viewModel::adjustQuranFontSize,
+                    onSelectReciter = viewModel::selectReciter,
+                    onSetKeepScreenOn = viewModel::setKeepScreenOn,
+                    onSetHapticsEnabled = viewModel::setHapticsEnabled,
+                    onSelectMethod = viewModel::selectCalculationMethod,
+                    onSetAdhanEnabled = viewModel::setAdhanEnabled,
+                    onNotificationDenied = viewModel::onNotificationPermissionDenied,
+                    onSelectTiming = viewModel::setAdhanTimingMode,
+                    onSelectSound = viewModel::setAdhanSoundMode,
+                    onTogglePrayer = viewModel::toggleAdhanPrayer,
+                    onTestAdhan = viewModel::testFullAdhan,
+                    onStopAdhan = viewModel::stopAdhan,
+                )
             }
         }
     }
@@ -306,12 +383,15 @@ fun VolexApp(viewModel: VolexViewModel) {
 @Composable
 private fun VolexTopBar(
     language: AppLanguage,
+    isAlarmActive: Boolean,
     onLogoClick: () -> Unit,
+    onOpenSettings: () -> Unit,
     onToggleLanguage: () -> Unit,
 ) {
     val volexColors = LocalVolexColors.current
     val switchDesc = stringResource(R.string.cd_language_switch)
     val logoDesc = stringResource(R.string.cd_volex_logo)
+    val settingsDesc = stringResource(R.string.cd_open_settings)
 
     Column(
         modifier = Modifier
@@ -356,22 +436,48 @@ private fun VolexTopBar(
                 }
             }
 
-            Surface(
-                onClick = onToggleLanguage,
-                shape = CircleShape,
-                color = Color.White.copy(alpha = 0.13f),
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .semantics { contentDescription = switchDesc }
-                    .testTag("language_toggle_button"),
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Row(
-                    modifier = Modifier.padding(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                IconButton(
+                    onClick = onOpenSettings,
+                    modifier = Modifier.testTag("settings_button"),
                 ) {
-                    LangBadge(label = "ع", active = language == AppLanguage.AR, isEnglishFont = false)
-                    LangBadge(label = "EN", active = language == AppLanguage.EN, isEnglishFont = true)
+                    Box(contentAlignment = Alignment.TopEnd) {
+                        Icon(
+                            imageVector = Icons.Rounded.Settings,
+                            contentDescription = settingsDesc,
+                            tint = Color.White,
+                        )
+                        if (isAlarmActive) {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(Gold400),
+                            )
+                        }
+                    }
+                }
+
+                Surface(
+                    onClick = onToggleLanguage,
+                    shape = CircleShape,
+                    color = Color.White.copy(alpha = 0.13f),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .semantics { contentDescription = switchDesc }
+                        .testTag("language_toggle_button"),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        LangBadge(label = "ع", active = language == AppLanguage.AR, isEnglishFont = false)
+                        LangBadge(label = "EN", active = language == AppLanguage.EN, isEnglishFont = true)
+                    }
                 }
             }
         }

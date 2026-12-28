@@ -334,4 +334,68 @@ object VolexStrings {
     fun locUpdated(lang: AppLanguage) =
         if (lang.isArabic) "تم تحديث المواقيت حسب موقعك" else "Prayer times updated for your location"
     fun locDefault(lang: AppLanguage) = if (lang.isArabic) "مكة المكرمة" else "Makkah, Saudi Arabia"
+
+    // App Settings & Adhan Alarm
+    fun settingsTitle(lang: AppLanguage) = if (lang.isArabic) "إعدادات التطبيق" else "App Settings"
+    fun settingsAppearanceSection(lang: AppLanguage) = if (lang.isArabic) "المظهر واللغة" else "Appearance & Language"
+    fun settingsThemeLabel(lang: AppLanguage) = if (lang.isArabic) "مظهر التطبيق" else "Theme Mode"
+    fun settingsThemeLight(lang: AppLanguage) = if (lang.isArabic) "فاتح" else "Light"
+    fun settingsThemeDark(lang: AppLanguage) = if (lang.isArabic) "داكن" else "Dark"
+    fun settingsThemeSystem(lang: AppLanguage) = if (lang.isArabic) "تلقائي" else "System"
+    fun settingsLanguageLabel(lang: AppLanguage) = if (lang.isArabic) "اللغة" else "Language"
+
+    fun settingsQuranSection(lang: AppLanguage) = if (lang.isArabic) "القرآن والقراءة" else "Quran & Reading"
+    fun settingsFontSizeLabel(lang: AppLanguage) = if (lang.isArabic) "حجم خط المصحف" else "Mushaf Font Size"
+    fun settingsDefaultReciter(lang: AppLanguage) = if (lang.isArabic) "القارئ الافتراضي" else "Default Reciter"
+    fun settingsKeepScreenOnTitle(lang: AppLanguage) = if (lang.isArabic) "إبقاء الشاشة مضاءة" else "Keep Screen Awake"
+    fun settingsKeepScreenOnDesc(lang: AppLanguage) = if (lang.isArabic) {
+        "يمنع انطفاء الشاشة أثناء قراءة القرآن والأذكار"
+    } else {
+        "Prevents screen timeout while reading Quran or Adhkar"
+    }
+    fun settingsHapticsTitle(lang: AppLanguage) = if (lang.isArabic) "الاهتزاز عند التسبيح" else "Tasbih Haptic Feedback"
+    fun settingsHapticsDesc(lang: AppLanguage) = if (lang.isArabic) {
+        "اهتزاز خفيف عند الضغط على عدّاد الأذكار"
+    } else {
+        "Gentle vibration when tapping adhkar counters"
+    }
+    fun settingsPrayerSection(lang: AppLanguage) = if (lang.isArabic) "مواقيت الصلاة والأذان" else "Prayer Times & Adhan"
+
+    fun adhanSectionTitle(lang: AppLanguage) = if (lang.isArabic) "منبه الصلاة والأذان" else "Prayer & Adhan Alarm"
+    fun adhanEnableTitle(lang: AppLanguage) = if (lang.isArabic) "تفعيل منبه الأذان" else "Enable Adhan Alarm"
+    fun adhanEnableDesc(lang: AppLanguage) = if (lang.isArabic) {
+        "يعمل بخفة عبر منبه النظام دون استهلاك البطارية"
+    } else {
+        "Lightweight system alarm with zero background drain"
+    }
+    fun adhanTimingLabel(lang: AppLanguage) = if (lang.isArabic) "توقيت المنبه" else "Alarm Timing"
+    fun adhanTimingBefore5(lang: AppLanguage) = if (lang.isArabic) "قبل الصلاة بـ ٥ دقائق" else "5 min before prayer"
+    fun adhanTimingAtTime(lang: AppLanguage) = if (lang.isArabic) "عند وقت الصلاة" else "At prayer time"
+    fun adhanTimingBoth(lang: AppLanguage) = if (lang.isArabic) "قبلها بـ ٥ دقائق وعند الأذان" else "5 min before + At prayer time"
+
+    fun adhanSoundLabel(lang: AppLanguage) = if (lang.isArabic) "صوت الأذان" else "Adhan Voice"
+    fun adhanSoundMuezzin(lang: AppLanguage) = if (lang.isArabic) "صوت المؤذن — مكة (مع بديل تلقائي)" else "Makkah Muezzin (with offline fallback)"
+    fun adhanSoundOfflineTts(lang: AppLanguage) = if (lang.isArabic) "النطق الصوتي الكامل بدون إنترنت" else "Full Arabic Adhan Voice (Offline)"
+
+    fun adhanPrayersLabel(lang: AppLanguage) = if (lang.isArabic) "الصلوات المفعّلة" else "Enabled Prayers"
+    fun adhanTestButton(lang: AppLanguage) = if (lang.isArabic) "تجربة الأذان الكامل" else "Test Full Adhan"
+    fun adhanStopButton(lang: AppLanguage) = if (lang.isArabic) "إيقاف الأذان" else "Stop Adhan"
+    fun adhanNowPlaying(lang: AppLanguage) = if (lang.isArabic) "يرتفع الآن صوت الأذان" else "Adhan is playing"
+    fun adhanScheduledToast(lang: AppLanguage) = if (lang.isArabic) "تم جدولة منبه الأذان بنجاح" else "Adhan alarms scheduled"
+    fun adhanDisabledToast(lang: AppLanguage) = if (lang.isArabic) "تم إيقاف منبه الأذان" else "Adhan alarms turned off"
+    fun adhanNotifDeniedToast(lang: AppLanguage) = if (lang.isArabic) {
+        "يرجى السماح بالإشعارات لتشغيل منبه الأذان"
+    } else {
+        "Please allow notifications to enable Adhan alarms"
+    }
+    fun adhanActiveSummary(settings: AdhanAlarmSettings, lang: AppLanguage): String {
+        if (!settings.enabled) {
+            return if (lang.isArabic) "متوقف — اضغط للتفعيل" else "Off — tap to enable"
+        }
+        return when (settings.timingMode) {
+            AdhanTimingMode.BEFORE_5_MIN -> adhanTimingBefore5(lang)
+            AdhanTimingMode.AT_PRAYER_TIME -> adhanTimingAtTime(lang)
+            AdhanTimingMode.BOTH -> adhanTimingBoth(lang)
+        }
+    }
 }

@@ -45,10 +45,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -68,12 +69,15 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import com.example.data.AppLanguage
 import com.example.data.DailyTab
 import com.example.data.IslamicContent
 import com.example.data.PrayerTimesCalculator
 import com.example.data.VolexStrings
 import com.example.data.formatLocalizedDigits
+import com.example.ui.PrayerClockState
 import com.example.ui.VolexUiState
 import com.example.ui.components.OasisOrnamentalDivider
 import com.example.ui.components.SectionEyebrow
@@ -87,10 +91,12 @@ import com.example.ui.theme.Gold500
 import com.example.ui.theme.Gold600
 import com.example.ui.theme.InterFontFamily
 import com.example.ui.theme.LocalVolexColors
+import kotlinx.coroutines.flow.StateFlow
 
 @Composable
 fun HomeScreen(
     state: VolexUiState,
+    prayerClockFlow: StateFlow<PrayerClockState>,
     onReadQuran: () -> Unit,
     onOpenAdhkar: () -> Unit,
     onOpenPrayer: () -> Unit,
@@ -120,38 +126,33 @@ fun HomeScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(
-                            Brush.verticalGradient(
+                        .drawWithCache {
+                            val verticalBg = Brush.verticalGradient(
                                 colors = listOf(volexColors.heroDeep, volexColors.heroMid, volexColors.heroDeep),
-                            ),
-                        )
-                        .islamicGeometricPattern(volexColors.patternOnDark, tileSizeDp = 76.dp)
-                        .drawBehind {
-                            drawCircle(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        volexColors.heroGlowEmerald.copy(alpha = 0.45f),
-                                        Color.Transparent,
-                                    ),
-                                    center = Offset(size.width * 0.55f, 0f),
-                                    radius = size.width * 0.72f,
+                            )
+                            val emeraldGlow = Brush.radialGradient(
+                                colors = listOf(
+                                    volexColors.heroGlowEmerald.copy(alpha = 0.45f),
+                                    Color.Transparent,
                                 ),
-                                radius = size.width * 0.72f,
                                 center = Offset(size.width * 0.55f, 0f),
+                                radius = size.width.coerceAtLeast(1f) * 0.72f,
                             )
-                            drawCircle(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        volexColors.heroGlowGold.copy(alpha = 0.20f),
-                                        Color.Transparent,
-                                    ),
-                                    center = Offset(size.width * 0.14f, size.height * 0.88f),
-                                    radius = size.width * 0.55f,
+                            val goldGlow = Brush.radialGradient(
+                                colors = listOf(
+                                    volexColors.heroGlowGold.copy(alpha = 0.20f),
+                                    Color.Transparent,
                                 ),
-                                radius = size.width * 0.55f,
                                 center = Offset(size.width * 0.14f, size.height * 0.88f),
+                                radius = size.width.coerceAtLeast(1f) * 0.55f,
                             )
-                        },
+                            onDrawBehind {
+                                drawRect(brush = verticalBg)
+                                drawRect(brush = emeraldGlow)
+                                drawRect(brush = goldGlow)
+                            }
+                        }
+                        .islamicGeometricPattern(volexColors.patternOnDark, tileSizeDp = 76.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     // Hero Copy, Actions, Next Prayer & Daily Reminder
@@ -262,77 +263,12 @@ fun HomeScreen(
 
                         Spacer(modifier = Modifier.height(18.dp))
 
-                        // Live Next Prayer Oasis Glass Strip
-                        val next = state.nextPrayer
-                        Surface(
+                        // Live Next Prayer Oasis Glass Strip (isolated 1s recomposition)
+                        HomeNextPrayerStrip(
+                            lang = lang,
+                            prayerClockFlow = prayerClockFlow,
                             onClick = onOpenPrayer,
-                            shape = RoundedCornerShape(22.dp),
-                            color = Color.White.copy(alpha = 0.09f),
-                            border = BorderStroke(1.dp, Gold400.copy(alpha = 0.24f)),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("hero_next_prayer_strip"),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(Gold500.copy(alpha = 0.18f)),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Schedule,
-                                        contentDescription = stringResource(R.string.cd_next_prayer_icon),
-                                        tint = Gold300,
-                                        modifier = Modifier.size(22.dp),
-                                    )
-                                }
-
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = VolexStrings.nextPrayer(lang),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Color.White.copy(alpha = 0.65f),
-                                    )
-                                    val prayerLabel = if (next != null) {
-                                        val base = VolexStrings.prayerName(next.key, lang)
-                                        val tomorrowSuffix = if (next.isTomorrow) " (${VolexStrings.prayerTomorrow(lang)})" else ""
-                                        "$base$tomorrowSuffix · ${PrayerTimesCalculator.formatPrayerTime(next.targetHour, lang)}"
-                                    } else {
-                                        "—"
-                                    }
-                                    Text(
-                                        text = prayerLabel,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = Color.White,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = Brand950.copy(alpha = 0.78f),
-                                    border = BorderStroke(1.dp, Gold400.copy(alpha = 0.25f)),
-                                ) {
-                                    Text(
-                                        text = next?.let {
-                                            PrayerTimesCalculator.formatCountdown(it.remainingSeconds, lang)
-                                        } ?: "--:--:--",
-                                        style = MaterialTheme.typography.labelLarge.copy(
-                                            fontFeatureSettings = "tnum",
-                                        ),
-                                        color = Gold300,
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                    )
-                                }
-                            }
-                        }
+                        )
 
                         Spacer(modifier = Modifier.height(18.dp))
 
@@ -754,5 +690,85 @@ private fun DailyTabChip(
             fontWeight = FontWeight.Bold,
             color = if (selected) Brand950 else Color.White.copy(alpha = 0.80f),
         )
+    }
+}
+
+@Composable
+private fun HomeNextPrayerStrip(
+    lang: AppLanguage,
+    prayerClockFlow: StateFlow<PrayerClockState>,
+    onClick: () -> Unit,
+) {
+    val clock by prayerClockFlow.collectAsStateWithLifecycle()
+    val next = clock.nextPrayer
+
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(22.dp),
+        color = Color.White.copy(alpha = 0.09f),
+        border = BorderStroke(1.dp, Gold400.copy(alpha = 0.24f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("hero_next_prayer_strip"),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Gold500.copy(alpha = 0.18f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Schedule,
+                    contentDescription = stringResource(R.string.cd_next_prayer_icon),
+                    tint = Gold300,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = VolexStrings.nextPrayer(lang),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White.copy(alpha = 0.65f),
+                )
+                val prayerLabel = if (next != null) {
+                    val base = VolexStrings.prayerName(next.key, lang)
+                    val tomorrowSuffix = if (next.isTomorrow) " (${VolexStrings.prayerTomorrow(lang)})" else ""
+                    "$base$tomorrowSuffix · ${PrayerTimesCalculator.formatPrayerTime(next.targetHour, lang)}"
+                } else {
+                    "—"
+                }
+                Text(
+                    text = prayerLabel,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = Brand950.copy(alpha = 0.78f),
+                border = BorderStroke(1.dp, Gold400.copy(alpha = 0.25f)),
+            ) {
+                Text(
+                    text = next?.let {
+                        PrayerTimesCalculator.formatCountdown(it.remainingSeconds, lang)
+                    } ?: "--:--:--",
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontFeatureSettings = "tnum",
+                    ),
+                    color = Gold300,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                )
+            }
+        }
     }
 }

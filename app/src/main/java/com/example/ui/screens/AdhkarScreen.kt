@@ -226,6 +226,7 @@ fun AdhkarScreen(
                 item = item,
                 done = done,
                 lang = lang,
+                hapticsEnabled = state.hapticsEnabled,
                 onTap = { onIncrementDhikr(item.id) },
                 modifier = Modifier
                     .widthIn(max = 760.dp)
@@ -284,6 +285,7 @@ private fun DhikrCard(
     item: DhikrItem,
     done: Int,
     lang: AppLanguage,
+    hapticsEnabled: Boolean,
     onTap: () -> Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -319,9 +321,11 @@ private fun DhikrCard(
         if (!isComplete) {
             bumped = true
             val completedNow = onTap()
-            haptic.performHapticFeedback(
-                if (completedNow) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove,
-            )
+            if (hapticsEnabled) {
+                haptic.performHapticFeedback(
+                    if (completedNow) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove,
+                )
+            }
         }
     }
 
@@ -332,7 +336,6 @@ private fun DhikrCard(
             width = 1.2.dp,
             color = if (isComplete) volexColors.doneCounterRing.copy(alpha = 0.48f) else volexColors.cardBorder,
         ),
-        shadowElevation = if (isComplete) 0.dp else 2.dp,
         modifier = modifier.testTag("dhikr_card_${item.id}"),
     ) {
         Column(

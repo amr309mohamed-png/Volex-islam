@@ -69,8 +69,10 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.data.AppLanguage
+import com.example.data.AudioPlaybackState
 import com.example.data.IslamicContent
 import com.example.data.SurahDetail
 import com.example.data.SurahSummary
@@ -94,10 +96,12 @@ import com.example.ui.theme.Gold400
 import com.example.ui.theme.Gold500
 import com.example.ui.theme.Gold700
 import com.example.ui.theme.LocalVolexColors
+import kotlinx.coroutines.flow.StateFlow
 
 @Composable
 fun QuranScreen(
     state: VolexUiState,
+    audioStateFlow: StateFlow<AudioPlaybackState>,
     onSearchChange: (String) -> Unit,
     onSelectSurah: (Int) -> Unit,
     onCloseReader: () -> Unit,
@@ -129,6 +133,7 @@ fun QuranScreen(
                 )
                 SurahReaderPane(
                     state = state,
+                    audioStateFlow = audioStateFlow,
                     showBackToList = false,
                     onBackToList = {},
                     onSelectSurah = onSelectSurah,
@@ -147,6 +152,7 @@ fun QuranScreen(
                 BackHandler { onCloseReader() }
                 SurahReaderPane(
                     state = state,
+                    audioStateFlow = audioStateFlow,
                     showBackToList = true,
                     onBackToList = onCloseReader,
                     onSelectSurah = onSelectSurah,
@@ -185,17 +191,12 @@ private fun SurahBrowserPane(
     val lang = state.language
     val volexColors = LocalVolexColors.current
     val filteredSurahs = remember(state.surahs, state.surahSearchQuery) {
-        val q = normalizeArabic(state.surahSearchQuery.trim())
-        if (q.isEmpty()) {
+        val raw = state.surahSearchQuery.trim()
+        if (raw.isEmpty()) {
             state.surahs
         } else {
-            state.surahs.filter { s ->
-                s.number.toString() == q ||
-                    toArabicDigits(s.number) == state.surahSearchQuery.trim() ||
-                    normalizeArabic(s.name).contains(q) ||
-                    s.englishName.lowercase().contains(q) ||
-                    s.englishNameTranslation.lowercase().contains(q)
-            }
+            val q = normalizeArabic(raw)
+            state.surahs.filter { it.searchIndex.contains(q) }
         }
     }
 
@@ -374,7 +375,6 @@ private fun SurahListRow(
             width = 1.dp,
             color = if (active) Gold400.copy(alpha = 0.45f) else volexColors.cardBorder,
         ),
-        shadowElevation = if (active) 3.dp else 1.dp,
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 66.dp)
@@ -433,6 +433,7 @@ private fun SurahListRow(
 @Composable
 private fun SurahReaderPane(
     state: VolexUiState,
+    audioStateFlow: StateFlow<AudioPlaybackState>,
     showBackToList: Boolean,
     onBackToList: () -> Unit,
     onSelectSurah: (Int) -> Unit,
@@ -567,9 +568,11 @@ private fun SurahReaderPane(
             }
         }
 
-        // Twilight Oasis Recitation Player Card
+        // Twilight Oasis Recitation Player Card (isolated 500ms audio progress recomposition)
         RecitationPlayerCard(
-            state = state,
+            lang = lang,
+            reciterId = state.reciterId,
+            audioStateFlow = audioStateFlow,
             surahLabel = summary?.let {
                 if (lang.isArabic) it.name else "${it.englishName} — ${it.shortArabicName}"
             } ?: "—",
@@ -658,16 +661,17 @@ private fun SurahReaderPane(
 
 @Composable
 private fun RecitationPlayerCard(
-    state: VolexUiState,
+    lang: AppLanguage,
+    reciterId: String,
+    audioStateFlow: StateFlow<AudioPlaybackState>,
     surahLabel: String,
     onSelectReciter: (String) -> Unit,
     onToggleAudio: () -> Unit,
     onSeekAudio: (Int) -> Unit,
 ) {
-    val lang = state.language
     val volexColors = LocalVolexColors.current
-    val audio = state.audioState
-    val currentReciter = IslamicContent.reciterById(state.reciterId)
+    val audio by audioStateFlow.collectAsStateWithLifecycle()
+    val currentReciter = remember(reciterId) { IslamicContent.reciterById(reciterId) }
     var menuExpanded by remember { mutableStateOf(false) }
 
     Surface(
@@ -794,7 +798,7 @@ private fun RecitationPlayerCard(
                                     text = {
                                         Text(
                                             text = reciter.localizedName(lang),
-                                            fontWeight = if (reciter.id == state.reciterId) FontWeight.Bold else FontWeight.Normal,
+                                            fontWeight = if (reciter.id == reciterId) FontWeight.Bold else FontWeight.Normal,
                                         )
                                     },
                                     onClick = {
@@ -858,6 +862,7 @@ private fun SurahTextContent(
     listState: androidx.compose.foundation.lazy.LazyListState,
 ) {
     val lineHeightSp = (fontSizeSp * 2.15f).sp
+    val arabicChunks = remember(detail) { detail.ayahs.chunked(10) }
 
     LazyColumn(
         state = listState,
@@ -890,9 +895,8 @@ private fun SurahTextContent(
         }
 
         if (lang.isArabic) {
-            val chunks = detail.ayahs.chunked(18)
             items(
-                items = chunks,
+                items = arabicChunks,
                 key = { chunk -> "chunk_${chunk.first().numberInSurah}" },
             ) { chunk ->
                 val textColor = MaterialTheme.colorScheme.onSurface
@@ -921,7 +925,6 @@ private fun SurahTextContent(
                         fontSize = fontSizeSp.sp,
                         lineHeight = lineHeightSp,
                         color = textColor,
-                        textAlign = TextAlign.Justify,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(bottom = 8.dp),

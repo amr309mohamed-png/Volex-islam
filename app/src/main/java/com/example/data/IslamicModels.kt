@@ -3,6 +3,7 @@ package com.example.data
 import android.icu.text.SimpleDateFormat as IcuSimpleDateFormat
 import android.icu.util.IslamicCalendar
 import android.icu.util.ULocale
+import androidx.compose.runtime.Immutable
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -18,10 +19,22 @@ enum class AppLanguage(val code: String) {
     }
 }
 
+enum class AppThemeMode(val id: String) {
+    SYSTEM("system"),
+    LIGHT("light"),
+    DARK("dark");
+
+    companion object {
+        fun fromId(id: String?): AppThemeMode =
+            entries.firstOrNull { it.id == id } ?: SYSTEM
+    }
+}
+
 enum class DailyTab { VERSE, HADITH }
 
 enum class AdhkarPeriod { MORNING, EVENING }
 
+@Immutable
 data class DailyReminderItem(
     val ar: String,
     val en: String,
@@ -29,6 +42,7 @@ data class DailyReminderItem(
     val srcEn: String,
 )
 
+@Immutable
 data class DhikrItem(
     val id: String,
     val count: Int,
@@ -38,6 +52,7 @@ data class DhikrItem(
     val srcEn: String,
 )
 
+@Immutable
 data class Reciter(
     val id: String,
     val server: String,
@@ -58,8 +73,50 @@ enum class PrayerKey(val isFard: Boolean) {
     DHUHR(true),
     ASR(true),
     MAGHRIB(true),
-    ISHA(true),
+    ISHA(true);
+
+    companion object {
+        val FARD_PRAYERS: List<PrayerKey> = listOf(FAJR, DHUHR, ASR, MAGHRIB, ISHA)
+        val FARD_SET: Set<PrayerKey> = FARD_PRAYERS.toSet()
+    }
 }
+
+enum class AdhanTimingMode(val id: String) {
+    BEFORE_5_MIN("before_5"),
+    AT_PRAYER_TIME("at_time"),
+    BOTH("both");
+
+    companion object {
+        fun fromId(id: String?): AdhanTimingMode =
+            entries.firstOrNull { it.id == id } ?: AT_PRAYER_TIME
+    }
+}
+
+enum class AdhanSoundMode(val id: String) {
+    MUEZZIN_STREAM("muezzin"),
+    OFFLINE_TTS("tts");
+
+    companion object {
+        fun fromId(id: String?): AdhanSoundMode =
+            entries.firstOrNull { it.id == id } ?: MUEZZIN_STREAM
+    }
+}
+
+@Immutable
+data class AdhanAlarmSettings(
+    val enabled: Boolean = false,
+    val timingMode: AdhanTimingMode = AdhanTimingMode.AT_PRAYER_TIME,
+    val soundMode: AdhanSoundMode = AdhanSoundMode.MUEZZIN_STREAM,
+    val enabledPrayers: Set<PrayerKey> = PrayerKey.FARD_SET,
+)
+
+@Immutable
+data class AdhanPlaybackStatus(
+    val isPlaying: Boolean = false,
+    val activePrayer: PrayerKey? = null,
+    val isPreReminder: Boolean = false,
+    val currentLineAr: String = "",
+)
 
 enum class CalculationMethod(
     val id: String,
@@ -117,6 +174,7 @@ enum class CalculationMethod(
     }
 }
 
+@Immutable
 data class PrayerLocation(
     val latitude: Double,
     val longitude: Double,
@@ -137,6 +195,7 @@ data class PrayerLocation(
     }
 }
 
+@Immutable
 data class NextPrayerInfo(
     val key: PrayerKey,
     val targetHour: Double,
@@ -146,6 +205,7 @@ data class NextPrayerInfo(
     val progressFraction: Float,
 )
 
+@Immutable
 data class SurahSummary(
     val number: Int,
     val name: String,
@@ -153,26 +213,28 @@ data class SurahSummary(
     val englishNameTranslation: String,
     val numberOfAyahs: Int,
     val revelationType: String,
+    val shortArabicName: String = name.replace(Regex("^سُورَةُ\\s*"), ""),
+    val searchIndex: String = "$number ${toArabicDigits(number)} ${normalizeArabic(name)} ${englishName.lowercase(Locale.ROOT)} ${englishNameTranslation.lowercase(Locale.ROOT)}",
 ) {
-    val shortArabicName: String
-        get() = name.replace(Regex("^سُورَةُ\\s*"), "")
-
     val isMeccan: Boolean
         get() = revelationType.equals("Meccan", ignoreCase = true)
 }
 
+@Immutable
 data class AyahItem(
     val numberInSurah: Int,
     val arabicText: String,
     val englishText: String,
 )
 
+@Immutable
 data class SurahDetail(
     val summary: SurahSummary,
     val showBasmala: Boolean,
     val ayahs: List<AyahItem>,
 )
 
+@Immutable
 data class AudioPlaybackState(
     val surahNumber: Int = 1,
     val reciterId: String = "afs",

@@ -15,6 +15,9 @@ private val Context.volexDataStore by preferencesDataStore(name = "volex_islam_p
 
 data class StoredAppState(
     val language: AppLanguage = AppLanguage.AR,
+    val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    val hapticsEnabled: Boolean = true,
+    val keepScreenOn: Boolean = false,
     val lastSurah: Int = 1,
     val reciterId: String = "afs",
     val quranFontSizeSp: Int = 26,
@@ -27,12 +30,16 @@ data class StoredAppState(
     val adhkarDateStamp: String = "",
     val morningCounts: Map<String, Int> = emptyMap(),
     val eveningCounts: Map<String, Int> = emptyMap(),
+    val adhanAlarmSettings: AdhanAlarmSettings = AdhanAlarmSettings(),
 )
 
 class AppPreferencesRepository(private val context: Context) {
 
     private object Keys {
         val LANGUAGE = stringPreferencesKey("volex_lang")
+        val THEME_MODE = stringPreferencesKey("volex_theme_mode")
+        val HAPTICS_ENABLED = booleanPreferencesKey("volex_haptics_enabled")
+        val KEEP_SCREEN_ON = booleanPreferencesKey("volex_keep_screen_on")
         val LAST_SURAH = intPreferencesKey("volex_surah")
         val RECITER = stringPreferencesKey("volex_reciter")
         val QURAN_FONT_SP = intPreferencesKey("volex_quran_font_sp")
@@ -45,6 +52,10 @@ class AppPreferencesRepository(private val context: Context) {
         val ADHKAR_DATE = stringPreferencesKey("volex_adhkar_date")
         val ADHKAR_MORNING = stringPreferencesKey("volex_adhkar_morning")
         val ADHKAR_EVENING = stringPreferencesKey("volex_adhkar_evening")
+        val ADHAN_ENABLED = booleanPreferencesKey("volex_adhan_enabled")
+        val ADHAN_TIMING = stringPreferencesKey("volex_adhan_timing")
+        val ADHAN_SOUND = stringPreferencesKey("volex_adhan_sound")
+        val ADHAN_PRAYERS = stringPreferencesKey("volex_adhan_prayers")
     }
 
     val stateFlow: Flow<StoredAppState> = context.volexDataStore.data.map { prefs ->
@@ -53,6 +64,9 @@ class AppPreferencesRepository(private val context: Context) {
         val sameDay = storedDate == today
         StoredAppState(
             language = AppLanguage.fromCode(prefs[Keys.LANGUAGE]),
+            themeMode = AppThemeMode.fromId(prefs[Keys.THEME_MODE]),
+            hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
+            keepScreenOn = prefs[Keys.KEEP_SCREEN_ON] ?: false,
             lastSurah = (prefs[Keys.LAST_SURAH] ?: 1).coerceIn(1, 114),
             reciterId = prefs[Keys.RECITER] ?: "afs",
             quranFontSizeSp = (prefs[Keys.QURAN_FONT_SP] ?: 26).coerceIn(20, 38),
@@ -65,11 +79,29 @@ class AppPreferencesRepository(private val context: Context) {
             adhkarDateStamp = if (sameDay) storedDate else today,
             morningCounts = if (sameDay) decodeCountMap(prefs[Keys.ADHKAR_MORNING]) else emptyMap(),
             eveningCounts = if (sameDay) decodeCountMap(prefs[Keys.ADHKAR_EVENING]) else emptyMap(),
+            adhanAlarmSettings = AdhanAlarmSettings(
+                enabled = prefs[Keys.ADHAN_ENABLED] ?: false,
+                timingMode = AdhanTimingMode.fromId(prefs[Keys.ADHAN_TIMING]),
+                soundMode = AdhanSoundMode.fromId(prefs[Keys.ADHAN_SOUND]),
+                enabledPrayers = decodePrayerSet(prefs[Keys.ADHAN_PRAYERS]),
+            ),
         )
     }
 
     suspend fun setLanguage(lang: AppLanguage) {
         context.volexDataStore.edit { it[Keys.LANGUAGE] = lang.code }
+    }
+
+    suspend fun setThemeMode(mode: AppThemeMode) {
+        context.volexDataStore.edit { it[Keys.THEME_MODE] = mode.id }
+    }
+
+    suspend fun setHapticsEnabled(enabled: Boolean) {
+        context.volexDataStore.edit { it[Keys.HAPTICS_ENABLED] = enabled }
+    }
+
+    suspend fun setKeepScreenOn(enabled: Boolean) {
+        context.volexDataStore.edit { it[Keys.KEEP_SCREEN_ON] = enabled }
     }
 
     suspend fun setLastSurah(surahNumber: Int) {
@@ -95,6 +127,15 @@ class AppPreferencesRepository(private val context: Context) {
             it[Keys.LOC_LNG] = lng
             it[Keys.LOC_CITY_AR] = cityAr
             it[Keys.LOC_CITY_EN] = cityEn
+        }
+    }
+
+    suspend fun saveAdhanSettings(settings: AdhanAlarmSettings) {
+        context.volexDataStore.edit {
+            it[Keys.ADHAN_ENABLED] = settings.enabled
+            it[Keys.ADHAN_TIMING] = settings.timingMode.id
+            it[Keys.ADHAN_SOUND] = settings.soundMode.id
+            it[Keys.ADHAN_PRAYERS] = encodePrayerSet(settings.enabledPrayers)
         }
     }
 
@@ -132,6 +173,17 @@ class AppPreferencesRepository(private val context: Context) {
                     parts[0] to v
                 } else null
             }.toMap()
+        }
+
+        private fun encodePrayerSet(prayers: Set<PrayerKey>): String =
+            prayers.filter { it.isFard }.joinToString(",") { it.name }
+
+        private fun decodePrayerSet(raw: String?): Set<PrayerKey> {
+            if (raw == null) return PrayerKey.FARD_SET
+            if (raw.isBlank()) return emptySet()
+            return raw.split(",")
+                .mapNotNull { name -> PrayerKey.entries.firstOrNull { it.name == name && it.isFard } }
+                .toSet()
         }
     }
 }

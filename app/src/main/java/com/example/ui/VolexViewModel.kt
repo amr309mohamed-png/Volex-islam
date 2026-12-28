@@ -3,11 +3,19 @@ package com.example.ui
 import android.annotation.SuppressLint
 import android.app.Application
 import android.location.Location
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.alarm.AdhanPlaybackService
+import com.example.alarm.PrayerAlarmScheduler
+import com.example.data.AdhanAlarmSettings
+import com.example.data.AdhanPlaybackStatus
+import com.example.data.AdhanSoundMode
+import com.example.data.AdhanTimingMode
 import com.example.data.AdhkarPeriod
 import com.example.data.AppLanguage
 import com.example.data.AppPreferencesRepository
+import com.example.data.AppThemeMode
 import com.example.data.AudioPlaybackState
 import com.example.data.CalculationMethod
 import com.example.data.DailyReminderItem
@@ -26,6 +34,7 @@ import com.example.data.formatHijriAndGregorianDate
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,27 +52,41 @@ import kotlin.math.round
 
 enum class VolexDestination { HOME, QURAN, ADHKAR, PRAYER }
 
+@Immutable
 sealed interface SurahDetailUiState {
     data object Loading : SurahDetailUiState
     data class Success(val detail: SurahDetail) : SurahDetailUiState
     data object Error : SurahDetailUiState
 }
 
+/**
+ * Isolated 1-second prayer countdown state so ticking never recomposes the root app shell,
+ * Quran reader, or Adhkar list.
+ */
+@Immutable
+data class PrayerClockState(
+    val todayPrayers: Map<PrayerKey, Double> = emptyMap(),
+    val currentZonedHour: Double = 0.0,
+    val nextPrayer: NextPrayerInfo? = null,
+)
+
+@Immutable
 data class VolexUiState(
     val language: AppLanguage = AppLanguage.AR,
+    val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
+    val hapticsEnabled: Boolean = true,
+    val keepScreenOn: Boolean = false,
     val selectedDestination: VolexDestination = VolexDestination.HOME,
     val hijriGregDate: String = "",
     // Daily reminder
     val dailyTab: DailyTab = DailyTab.VERSE,
     val verseIndex: Int = 0,
     val hadithIndex: Int = 0,
-    // Prayer times
+    // Prayer configuration (rarely changes)
     val location: PrayerLocation = PrayerLocation.MAKKAH_DEFAULT,
     val selectedMethodOverride: CalculationMethod? = null,
     val isLocating: Boolean = false,
-    val todayPrayers: Map<PrayerKey, Double> = emptyMap(),
-    val currentZonedHour: Double = 0.0,
-    val nextPrayer: NextPrayerInfo? = null,
+    val adhanAlarmSettings: AdhanAlarmSettings = AdhanAlarmSettings(),
     // Adhkar
     val adhkarPeriod: AdhkarPeriod = AdhkarPeriod.MORNING,
     val morningCounts: Map<String, Int> = emptyMap(),
@@ -78,7 +101,6 @@ data class VolexUiState(
     val surahDetailState: SurahDetailUiState = SurahDetailUiState.Loading,
     val reciterId: String = "afs",
     val quranFontSizeSp: Int = 26,
-    val audioState: AudioPlaybackState = AudioPlaybackState(),
 ) {
     val activeCalculationMethod: CalculationMethod
         get() = selectedMethodOverride ?: if (location.isDefault) CalculationMethod.UMM_AL_QURA else CalculationMethod.MWL
@@ -114,6 +136,15 @@ class VolexViewModel(application: Application) : AndroidViewModel(application) {
     )
     val uiState: StateFlow<VolexUiState> = _uiState.asStateFlow()
 
+    private val _prayerClock = MutableStateFlow(PrayerClockState())
+    val prayerClock: StateFlow<PrayerClockState> = _prayerClock.asStateFlow()
+
+    /** Isolated audio playback stream so 500ms progress updates only recompose the player bar. */
+    val audioState: StateFlow<AudioPlaybackState> = audioPlayer.state
+
+    /** Isolated Adhan playback stream so active Adhan banner updates never recompose main tabs. */
+    val adhanPlaybackStatus: StateFlow<AdhanPlaybackStatus> = AdhanPlaybackService.playbackStatus
+
     private val _snackbarMessages = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val snackbarMessages: SharedFlow<String> = _snackbarMessages.asSharedFlow()
 
@@ -124,12 +155,6 @@ class VolexViewModel(application: Application) : AndroidViewModel(application) {
     private val surahReqSeq = AtomicInteger(0)
 
     init {
-        viewModelScope.launch {
-            audioPlayer.state.collect { audio ->
-                _uiState.update { it.copy(audioState = audio) }
-            }
-        }
-
         viewModelScope.launch {
             val stored = prefsRepo.stateFlow.first()
             val loc = if (stored.hasCustomLocation) {
@@ -148,22 +173,29 @@ class VolexViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update {
                 it.copy(
                     language = stored.language,
+                    themeMode = stored.themeMode,
+                    hapticsEnabled = stored.hapticsEnabled,
+                    keepScreenOn = stored.keepScreenOn,
                     hijriGregDate = formatHijriAndGregorianDate(stored.language),
                     currentSurahNumber = stored.lastSurah,
                     reciterId = stored.reciterId,
                     quranFontSizeSp = stored.quranFontSizeSp,
                     selectedMethodOverride = CalculationMethod.fromId(stored.methodId),
                     location = loc,
+                    adhanAlarmSettings = stored.adhanAlarmSettings,
                     morningCounts = stored.morningCounts,
                     eveningCounts = stored.eveningCounts,
                 )
             }
             recomputePrayerState(force = true, updateDefaultAdhkarPeriod = true)
+            if (stored.adhanAlarmSettings.enabled) {
+                syncScheduledAlarms()
+            }
             audioPlayer.syncTrack(stored.lastSurah, stored.reciterId, preservePlayback = false)
             loadQuranInitial()
         }
 
-        // Live 1-second prayer countdown ticker
+        // Live 1-second prayer countdown ticker updating ONLY _prayerClock
         viewModelScope.launch {
             while (isActive) {
                 recomputePrayerState(force = false, updateDefaultAdhkarPeriod = false)
@@ -187,6 +219,11 @@ class VolexViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toggleLanguage() {
         val nextLang = if (_uiState.value.language == AppLanguage.AR) AppLanguage.EN else AppLanguage.AR
+        setLanguage(nextLang)
+    }
+
+    fun setLanguage(nextLang: AppLanguage) {
+        if (_uiState.value.language == nextLang) return
         _uiState.update {
             it.copy(
                 language = nextLang,
@@ -194,9 +231,25 @@ class VolexViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
         viewModelScope.launch { prefsRepo.setLanguage(nextLang) }
+        if (_uiState.value.adhanAlarmSettings.enabled) {
+            syncScheduledAlarms()
+        }
     }
 
-    // ---- Daily Reminder ----
+    fun setThemeMode(mode: AppThemeMode) {
+        _uiState.update { it.copy(themeMode = mode) }
+        viewModelScope.launch { prefsRepo.setThemeMode(mode) }
+    }
+
+    fun setHapticsEnabled(enabled: Boolean) {
+        _uiState.update { it.copy(hapticsEnabled = enabled) }
+        viewModelScope.launch { prefsRepo.setHapticsEnabled(enabled) }
+    }
+
+    fun setKeepScreenOn(enabled: Boolean) {
+        _uiState.update { it.copy(keepScreenOn = enabled) }
+        viewModelScope.launch { prefsRepo.setKeepScreenOn(enabled) }
+    }
 
     fun selectDailyTab(tab: DailyTab) {
         _uiState.update { it.copy(dailyTab = tab) }
@@ -214,8 +267,6 @@ class VolexViewModel(application: Application) : AndroidViewModel(application) {
     fun notifyCopied() {
         emitToast(VolexStrings.dailyCopied(_uiState.value.language))
     }
-
-    // ---- Quran ----
 
     fun loadQuranInitial() {
         viewModelScope.launch {
@@ -301,16 +352,11 @@ class VolexViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { prefsRepo.setQuranFontSize(updated) }
     }
 
-    // ---- Adhkar ----
-
     fun selectAdhkarPeriod(period: AdhkarPeriod) {
         adhkarPeriodUserPinned = true
         _uiState.update { it.copy(adhkarPeriod = period) }
     }
 
-    /**
-     * Increments a dhikr counter. Returns true if this tap completed that specific dhikr.
-     */
     fun incrementDhikr(dhikrId: String): Boolean {
         val state = _uiState.value
         val period = state.adhkarPeriod
@@ -349,12 +395,90 @@ class VolexViewModel(application: Application) : AndroidViewModel(application) {
         emitToast(VolexStrings.adhkarResetDone(_uiState.value.language))
     }
 
-    // ---- Prayer Times & Location ----
-
     fun selectCalculationMethod(method: CalculationMethod) {
         _uiState.update { it.copy(selectedMethodOverride = method) }
         recomputePrayerState(force = true, updateDefaultAdhkarPeriod = false)
         viewModelScope.launch { prefsRepo.setPrayerMethod(method.id) }
+        if (_uiState.value.adhanAlarmSettings.enabled) {
+            syncScheduledAlarms()
+        }
+    }
+
+    fun setAdhanEnabled(enabled: Boolean) {
+        val updated = _uiState.value.adhanAlarmSettings.copy(enabled = enabled)
+        updateAdhanSettings(updated, showToast = true)
+    }
+
+    fun setAdhanTimingMode(mode: AdhanTimingMode) {
+        val updated = _uiState.value.adhanAlarmSettings.copy(timingMode = mode)
+        updateAdhanSettings(updated, showToast = updated.enabled)
+    }
+
+    fun setAdhanSoundMode(mode: AdhanSoundMode) {
+        val updated = _uiState.value.adhanAlarmSettings.copy(soundMode = mode)
+        updateAdhanSettings(updated, showToast = false)
+    }
+
+    fun toggleAdhanPrayer(prayer: PrayerKey) {
+        if (!prayer.isFard) return
+        val current = _uiState.value.adhanAlarmSettings
+        val nextSet = if (prayer in current.enabledPrayers) {
+            current.enabledPrayers - prayer
+        } else {
+            current.enabledPrayers + prayer
+        }
+        updateAdhanSettings(current.copy(enabledPrayers = nextSet), showToast = false)
+    }
+
+    fun onNotificationPermissionDenied() {
+        emitToast(VolexStrings.adhanNotifDeniedToast(_uiState.value.language))
+    }
+
+    fun testFullAdhan() {
+        val state = _uiState.value
+        val nextPrayer = _prayerClock.value.nextPrayer?.key ?: PrayerKey.DHUHR
+        AdhanPlaybackService.startAdhan(
+            context = getApplication(),
+            prayer = nextPrayer,
+            isPreReminder = state.adhanAlarmSettings.timingMode == AdhanTimingMode.BEFORE_5_MIN,
+            shortReminderOnly = false,
+            soundMode = state.adhanAlarmSettings.soundMode,
+            lang = state.language,
+        )
+    }
+
+    fun stopAdhan() {
+        AdhanPlaybackService.stopAdhan(getApplication())
+    }
+
+    private fun updateAdhanSettings(updated: AdhanAlarmSettings, showToast: Boolean) {
+        _uiState.update { it.copy(adhanAlarmSettings = updated) }
+        viewModelScope.launch { prefsRepo.saveAdhanSettings(updated) }
+        syncScheduledAlarms()
+        if (showToast) {
+            val lang = _uiState.value.language
+            emitToast(
+                if (updated.enabled) VolexStrings.adhanScheduledToast(lang)
+                else VolexStrings.adhanDisabledToast(lang),
+            )
+        }
+    }
+
+    private fun syncScheduledAlarms() {
+        val state = _uiState.value
+        val loc = state.location
+        val method = state.activeCalculationMethod
+        val settings = state.adhanAlarmSettings
+        val lang = state.language
+        viewModelScope.launch(Dispatchers.Default) {
+            PrayerAlarmScheduler.scheduleAll(
+                context = getApplication(),
+                location = loc,
+                method = method,
+                settings = settings,
+                lang = lang,
+            )
+        }
     }
 
     fun onLocationPermissionDenied() {
@@ -407,6 +531,9 @@ class VolexViewModel(application: Application) : AndroidViewModel(application) {
         )
         _uiState.update { it.copy(location = newLoc, isLocating = false) }
         recomputePrayerState(force = true, updateDefaultAdhkarPeriod = true)
+        if (_uiState.value.adhanAlarmSettings.enabled) {
+            syncScheduledAlarms()
+        }
         emitToast(VolexStrings.locUpdated(_uiState.value.language))
 
         viewModelScope.launch {
@@ -453,21 +580,19 @@ class VolexViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         val next = PrayerTimesCalculator.computeNextPrayer(now.decimalHour, cachedToday, cachedTomorrow)
-        val autoPeriod = if (updateDefaultAdhkarPeriod && !adhkarPeriodUserPinned) {
+        _prayerClock.value = PrayerClockState(
+            todayPrayers = cachedToday,
+            currentZonedHour = now.decimalHour,
+            nextPrayer = next,
+        )
+
+        if (updateDefaultAdhkarPeriod && !adhkarPeriodUserPinned) {
             val asr = cachedToday[PrayerKey.ASR] ?: 15.5
             val fajr = cachedToday[PrayerKey.FAJR] ?: 5.0
-            if (now.decimalHour >= asr || now.decimalHour < fajr) AdhkarPeriod.EVENING else AdhkarPeriod.MORNING
-        } else {
-            state.adhkarPeriod
-        }
-
-        _uiState.update {
-            it.copy(
-                todayPrayers = cachedToday,
-                currentZonedHour = now.decimalHour,
-                nextPrayer = next,
-                adhkarPeriod = autoPeriod,
-            )
+            val autoPeriod = if (now.decimalHour >= asr || now.decimalHour < fajr) AdhkarPeriod.EVENING else AdhkarPeriod.MORNING
+            if (autoPeriod != state.adhkarPeriod) {
+                _uiState.update { it.copy(adhkarPeriod = autoPeriod) }
+            }
         }
     }
 

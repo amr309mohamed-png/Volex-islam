@@ -19,4 +19,10 @@
     <string name="cd_use_location">Use my current location</string>
     <string name="cd_location_pin">Current location</string>
     <string name="cd_open_external_link">Open resource in browser</string>
+    <string name="cd_open_settings">Open app settings</string>
+    <string name="cd_close_settings">Close settings</string>
+    <string name="cd_adhan_alarm_icon">Adhan prayer alarm</string>
+    <string name="cd_stop_adhan">Stop Adhan playback</string>
+    <string name="adhan_channel_name">Prayer Adhan Alarm</string>
+    <string name="adhan_channel_desc">Full Adhan recitation and 5-minute pre-prayer reminders</string>
 </resources>
